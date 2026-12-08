@@ -8,7 +8,8 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   turbopack: {
-    root: path.resolve(__dirname),
+    // __dirname is missing when the config is loaded as ESM (the WASM compiler does that), so fall back to cwd.
+    root: path.resolve(typeof __dirname !== "undefined" ? __dirname : process.cwd()),
   },
 };
 

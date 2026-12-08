@@ -76,9 +76,9 @@ export default function Contact() {
             </a>
           </li>
           <li className="relative">
-            <a href="tel:+60172157649" aria-label="Phone" className={round}>
+            <a href="tel:+919372999870" aria-label="Phone" className={round}>
               <Phone size={18} />
-              <Tip>+60 172 157 649</Tip>
+              <Tip>+91 93729 99870</Tip>
             </a>
           </li>
           <li className="relative">

@@ -1727,6 +1727,24 @@ const Folder = ({
         return true;
       },
       interactive: index => settingsRef.current.open || state.items[index]?.place === 'out' || state.focus === index,
+      // Put every document that was dragged out of the folder back inside (used when it closes).
+      collectAll: () => {
+        const time = performance.now() / 1000;
+        let moved = false;
+        state.items.forEach(item => {
+          if (item.place !== 'out' && !item.elevated) return;
+          item.place = 'inside';
+          item.elevated = false;
+          if (!reduce) {
+            item.insertUntil = time + 0.24 / settingsRef.current.speed;
+            item.insertFrom = 'top';
+          }
+          moved = true;
+        });
+        if (state.focus >= 0) state.focus = -1;
+        if (moved) syncOutside();
+        wake();
+      },
       select: index => {
         const s = settingsRef.current;
         if (s.zoomOnClick) state.focus = state.focus === index ? -1 : index;
@@ -1782,6 +1800,11 @@ const Folder = ({
   useEffect(() => {
     engineRef.current?.wake();
   });
+
+  // When the folder closes, any documents left lying outside slide back in.
+  useEffect(() => {
+    if (!isOpen) engineRef.current?.collectAll();
+  }, [isOpen]);
 
   const toggle = () => {
     if (engineRef.current?.blur()) return;
