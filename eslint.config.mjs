@@ -12,6 +12,14 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored React Bits components (installed via shadcn registry), kept as upstream ships them.
+    "components/GradientASCII.jsx",
+    "components/LogoLoop.jsx",
+    "components/OrbitImages.jsx",
+    "components/Lanyard.jsx",
+    "components/Prism.jsx",
+    "components/ProfileCard.jsx",
+    "components/Folder.jsx",
   ]),
 ]);
 
