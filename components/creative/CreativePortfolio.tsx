@@ -6,6 +6,7 @@ import Extras from "./Extras";
 import AboutDesk from "./AboutDesk";
 import SayHi from "./SayHi";
 import { LoofyProvider } from "./loofy";
+import LoofyPet from "./LoofyPet";
 
 /** Creative mode: its own page, theme and navigation. */
 export default function CreativePortfolio() {
@@ -18,6 +19,7 @@ export default function CreativePortfolio() {
         <Extras />
         <AboutDesk />
         <SayHi />
+        <LoofyPet />
       </div>
     </LoofyProvider>
   );

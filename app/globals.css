@@ -329,3 +329,24 @@ body {
   .wave-letter { animation: none; }
 }
 
+
+
+/* ================= Roaming Loofy (Creative mode) ================= */
+.loofy-pet-breathe { animation: loofy-breathe 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes loofy-breathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.05); }
+}
+.loofy-pet-hop { animation: loofy-hop 0.5s ease-out; }
+@keyframes loofy-hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-18px); }
+}
+/* Zzz and hearts drift up and fade */
+.loofy-pet-float { animation: loofy-float 2.2s ease-out infinite; }
+.loofy-pet-float-once { animation: loofy-float 1s ease-out forwards; }
+@keyframes loofy-float {
+  0% { opacity: 0; transform: translate(0, 4px) scale(0.8); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(10px, -26px) scale(1.15); }
+}
