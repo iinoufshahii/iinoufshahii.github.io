@@ -350,3 +350,25 @@ body {
   25% { opacity: 1; }
   100% { opacity: 0; transform: translate(10px, -26px) scale(1.15); }
 }
+
+/* Pixel Loofy: waddles while walking, bobs while standing, flops on her side to nap */
+.loofy-pet-pixel { transform-origin: 50% 100%; transition: transform 0.35s ease; }
+.loofy-pet[data-mode="idle"] .loofy-pet-pixel { animation: loofy-bob 2.6s ease-in-out infinite; }
+.loofy-pet[data-mode="walk"] .loofy-pet-pixel { animation: loofy-waddle 0.46s linear infinite; }
+.loofy-pet[data-mode="sleep"] .loofy-pet-pixel {
+  transform-origin: 50% 50%;
+  transform: translateY(var(--flop-y)) rotate(-90deg);
+}
+@keyframes loofy-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes loofy-waddle {
+  0%, 100% { transform: rotate(-7deg) translateY(0); }
+  25% { transform: rotate(0deg) translateY(-6px); }
+  50% { transform: rotate(7deg) translateY(0); }
+  75% { transform: rotate(0deg) translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loofy-pet-pixel, .loofy-pet-breathe { animation: none !important; }
+}
