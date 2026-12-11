@@ -88,10 +88,11 @@ export default function LoofyPet() {
 
     const show = (name: FrameName, index: number) => {
       const frames = FRAMES[name];
-      const key = `${name}:${index % frames.length}`;
+      const i = ((Math.floor(index) % frames.length) + frames.length) % frames.length; // always a real frame
+      const key = `${name}:${i}`;
       if (key === s.drawn) return;
       s.drawn = key;
-      drawFrame(ctx, frames[index % frames.length]);
+      drawFrame(ctx, frames[i]);
     };
 
     const goTo = (x: number, y: number) => {
@@ -142,7 +143,8 @@ export default function LoofyPet() {
     let raf = 0;
     let last = performance.now();
     const tick = (t: number) => {
-      const dt = Math.min((t - last) / 1000, 0.05); // after a hidden tab, don't teleport
+      // The first timestamp can come a hair before `last`, so never step backwards; after a hidden tab, don't teleport.
+      const dt = Math.min(Math.max((t - last) / 1000, 0), 0.05);
       last = t;
 
       if (s.mode === "walk") {
