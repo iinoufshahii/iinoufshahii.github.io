@@ -12,7 +12,7 @@ const currently = [
 ];
 
 const stats = [
-  { value: "30+", label: "Clients" },
+  { value: "20+", label: "Clients" },
   { value: "50+", label: "Designs" },
   { value: "∞", label: "Iterations" },
 ];

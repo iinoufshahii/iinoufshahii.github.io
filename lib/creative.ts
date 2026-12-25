@@ -118,7 +118,7 @@ export const extras: Record<"Experiments" | "Content & Brand", Extra[]> = {
       tag: "Web redesign",
     },
     {
-      title: "Freelance design for 30+ clients",
+      title: "Freelance design for 20+ clients",
       blurb: "50+ projects: Figma UI prototypes, responsive pages, decks and social content.",
       tag: "2022 – 2024",
     },
@@ -148,7 +148,7 @@ export const timeline: Role[] = [
     org: "Freelance",
     role: "Designer & Editor",
     summary: "UI prototypes, web pages, video and social content across many brands.",
-    metric: "30+",
+    metric: "20+",
     metricLabel: "Clients",
   },
   {

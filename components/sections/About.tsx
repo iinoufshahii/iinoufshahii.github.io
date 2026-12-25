@@ -19,7 +19,7 @@ const work = [
     period: "May 2022 – Aug 2024",
     role: "Designer & Editor",
     org: "Freelance",
-    line: "50+ UI prototypes, web pages and content pieces for 30+ clients.",
+    line: "50+ UI prototypes, web pages and content pieces for 20+ clients.",
   },
   {
     period: "Jan – May 2026",
