@@ -25,7 +25,7 @@ const work = [
     period: "Jan – May 2026",
     role: "Jr. Software Dev & AI Engineer (Intern)",
     org: "Interact Technology",
-    line: "Built a YOLOv11 → SigLIP → Gemini pipeline for retail SKU detection (~90% on 8 SKU classes), served via FastAPI on AWS EC2.",
+    line: "Trained object detection models to recognise products in store photos, helped design an LLM step that tells look-alikes apart, and built the React screens that show the results.",
   },
 ];
 
