@@ -5,6 +5,8 @@ Personal portfolio with two modes: **Developer** (AI / GenAI engineering work) a
 
 Live: https://iinoufshahii.github.io/
 
+[![Home page in Developer mode: the name in large letters behind a pixel-art portrait](docs/home.jpg)](https://iinoufshahii.github.io/)
+
 ## Stack
 
 Next.js 16 (static export) · React 19 · Tailwind CSS 4 · Motion · three.js · React Bits components
