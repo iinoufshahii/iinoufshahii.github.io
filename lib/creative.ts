@@ -86,6 +86,20 @@ export const issues: Issue[] = [
     image: "/projects/tiles/finnexus.png",
     href: "https://github.com/iinoufshahii/FinNexus-Andriod-UI",
   },
+  {
+    slug: "garden-gift",
+    title: "Garden Gift 3D",
+    status: "Live demo",
+    headline: "A greeting card you can walk through.",
+    role: "Designer & Developer",
+    duration: "2026",
+    summary:
+      "A sample of a personalised digital gift: a 3D garden that opens in the browser, with story chapters, roses that hold notes and a letter at the end of the path. Type a name to see it made out to someone.",
+    impact: "Names, story, notes, colours and objects can all be changed for each person.",
+    tools: ["Three.js", "JavaScript", "3D Web", "Interaction Design"],
+    image: "/projects/tiles/garden-gift.jpg",
+    href: "https://iinoufshahii.github.io/garden-gift-3d/",
+  },
 ];
 
 export type Extra = { title: string; blurb: string; image?: string; href?: string; tag: string };
