@@ -5,9 +5,8 @@ import { AlertTriangle, Check, Cpu, PackagePlus, Upload } from "lucide-react";
 import { DemoLoop, Tap, demoEase as ease } from "@/components/ui/demo-loop";
 
 /*
- * A looping walkthrough of the Retail Shelf Detection app: the merchandiser photographs a shelf,
- * the photo goes to the YOLOv11 model on the backend, and the app gets back a count per SKU and
- * a restock list. Products, counts and SKUs are sample data.
+ * An invented illustration, not a real app: someone photographs a shelf, a model finds the
+ * products, and the screen shows a count and a restock list. All names and numbers are made up.
  */
 
 const BG = "#F4F6F8";
@@ -262,7 +261,7 @@ function DetectScene() {
           ) : (
             <Cpu size={12} color={GREEN} />
           )}
-          {step === 0 ? "Uploading photo…" : "Running YOLOv11 detection…"}
+          {step === 0 ? "Uploading photo…" : "Finding products…"}
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
           <motion.div

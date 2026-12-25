@@ -11,16 +11,18 @@ export type Project = {
   image?: string;
 };
 
-export type FeaturedProject = Project & {
+export type FeaturedProject = Omit<Project, "github"> & {
+  /** Leave out when the code can't be shared; hides the "View the code" button. */
+  github?: string;
   kicker: string;
   problem: string;
   approach: string;
   /** One-line "what I built", shown in the minimal featured frame. */
   built: string;
+  /** Optional "What I learned" line, shown under "What I built". */
+  learned?: string;
   impact: string[];
   visual: "phone" | "detection";
-  /** Set while the GitHub repo has no code yet; hides the "View code" button. */
-  codePending?: boolean;
 };
 
 /** Hero case studies, shown large at the top of the Projects section. */
@@ -53,29 +55,27 @@ export const featuredProjects: FeaturedProject[] = [
   {
     slug: "shelf-detection",
     kicker: "Computer Vision · Deep Learning",
-    title: "Retail Shelf Detection with YOLOv11",
+    title: "Recognising products in photos",
     role: "AI/ML Developer",
     period: "2025",
     type: "AI / ML",
-    description:
-      "An object-detection pipeline that finds products and empty gaps on retail shelves, so stores can spot out-of-stock items automatically.",
+    // Internship work: keep this general. No client or product names, screenshots, code or figures.
+    description: "An object detection model that recognises products in photos.",
     problem:
-      "Shelf audits are manual and slow. Missing stock goes unnoticed for hours and costs sales.",
+      "Checking shelves by hand is slow, and products that look alike are easy to mix up.",
     approach:
-      "Prepared and annotated a shelf-image dataset, fine-tuned a YOLOv11 model in Python, and evaluated it on held-out images to detect products in real time.",
+      "Prepared and labelled image data, trained an object detection model, and tested it on photos it hadn't seen before.",
     built:
-      "A YOLOv11 pipeline fine-tuned on an annotated shelf dataset that flags products and empty gaps in real time.",
+      "I prepared and labelled image data, trained an object detection model, and tested it on photos it hadn't seen before.",
+    learned:
+      "How AI fits into a real system: how tokens and temperature affect cost and results, why image quality matters, how to train a model, and how to run it with FastAPI and AWS (EC2 and S3).",
     impact: [
-      // TODO(Nouf): replace with your real numbers, e.g. "mAP@50 of 0.xx on N test images"
-      "Fine-tuned YOLOv11 on a custom annotated dataset",
-      "Real-time inference on shelf images",
-      "End-to-end pipeline: data → training → evaluation",
+      "Prepared and labelled the image data",
+      "Trained an object detection model",
+      "Tested it on photos it hadn't seen before",
     ],
-    tech: ["Python", "YOLOv11", "Ultralytics", "Computer Vision"],
-    github: "https://github.com/iinoufshahii/Shelf-Detection-YOLOv11",
+    tech: ["Python", "Object Detection", "Computer Vision"],
     visual: "detection",
-    // TODO(Nouf): the GitHub repo is empty. Push the notebook/code, then delete this line.
-    codePending: true,
   },
 ];
 
