@@ -32,8 +32,15 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, []);
 
+  // Next.js writes its own title shortly after loading, so ours is put back whenever that happens.
   useEffect(() => {
-    document.title = TITLES[mode];
+    const keep = () => {
+      if (document.title !== TITLES[mode]) document.title = TITLES[mode];
+    };
+    keep();
+    const watch = new MutationObserver(keep);
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => watch.disconnect();
   }, [mode]);
 
   const setMode = useCallback((next: Mode) => {
