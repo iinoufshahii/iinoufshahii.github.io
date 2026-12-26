@@ -31,7 +31,7 @@ import "./CreativePortfolio.css"; // last, so it can restyle the parts above
 const T = "/creative/tfc";
 
 /** My freelancing site, a repository of its own. */
-const FREELANCE = "https://iinoufshahii.github.io/websites/";
+const FREELANCE = "https://iinoufshahii.github.io/made-by-nouf/";
 
 /** The three stops: my story there, and the designs it gave me. */
 const stops = [
