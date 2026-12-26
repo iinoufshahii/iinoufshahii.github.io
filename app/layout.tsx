@@ -48,6 +48,9 @@ export const metadata: Metadata = {
   },
 };
 
+// Runs before the first paint, so a Creative link never flashes the Developer splash (see FlightSplash).
+const START = `try{if(new URLSearchParams(location.search).get("mode")==="creative"){var s;try{s=sessionStorage.getItem("nouf:flight-seen")}catch(e){}var d=document.documentElement.dataset;d.link="creative";d.start=s||matchMedia("(prefers-reduced-motion: reduce)").matches?"creative":"fly"}}catch(e){}`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -56,9 +59,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning // the script below adds data-start and data-link
       className={`${geistSans.variable} ${geistMono.variable} ${anton.variable} ${spaceMono.variable} ${reenie.variable} ${pirata.variable} ${grotesk.variable} ${jetbrains.variable} ${serif.variable} antialiased`}
     >
-      <body className="min-h-screen bg-[#050508] text-slate-100">{children}</body>
+      <body className="min-h-screen bg-[#050508] text-slate-100">
+        <script dangerouslySetInnerHTML={{ __html: START }} />
+        {children}
+      </body>
     </html>
   );
 }

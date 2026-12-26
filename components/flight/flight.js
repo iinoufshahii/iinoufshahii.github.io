@@ -2,11 +2,13 @@
  * The flight into Creative mode: a plane slices the page, you look out of its window, scrolling
  * turns you to the tray table, the notebook lists services and the laptop opens the portfolio.
  *
- * playFlight({ commit, shot, lid, contact, card, source, landOn })
+ * playFlight({ commit, shot, lid, contact, card, source, landOn, cancelled })
  *   commit   switches the page underneath to Creative (called once the flight covers the screen)
  *   shot     picture shown on the laptop screen, 16:10
  *   lid      flat picture of the laptop lid, about 3:2
  *   contact  { name, role, status, email } printed on the card on the tray
+ *   source   what the plane slices open (the page, unless given)
+ *   cancelled  true if the visitor skipped while this was loading: nothing is shown
  *   card     loads the live contact card: resolves to mount(element), which returns its unmount
  *
  * kit.js: shapes and surfaces. sky.js: clouds. cabin.js: the plane's inside. props.js: things on
@@ -46,7 +48,7 @@ export async function playFlight(options) {
   catch (e) { cleanups.forEach((f) => f()); flying = false; throw e; } // the caller switches the page
 }
 
-async function journey({ commit, shot, lid, contact, card, source = document.querySelector("main"), landOn = "home" }, cleanups) {
+async function journey({ commit, shot, lid, contact, card, source = document.querySelector("main"), landOn = "home", cancelled }, cleanups) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); cleanups.push(() => el.removeEventListener(type, fn, opt)); };
 
@@ -370,6 +372,7 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
   const failed = made.find((x) => x.status === "rejected");
   if (failed) throw failed.reason;
   const fly = made[0].value;
+  if (cancelled?.()) { cleanups.forEach((f) => f()); note.remove(); flying = false; return; }
   document.body.append(root);
   frame(performance.now());
   note.remove();

@@ -2,7 +2,7 @@
 
 Personal portfolio with two modes: **Developer** (AI / GenAI engineering work) and **Creative**
 (design and motion). Pull the cord at the top right to switch: a plane slices the page and flies you
-there. `?mode=creative` opens Creative mode directly.
+there. `?mode=creative` links straight to Creative mode, with the flight as its splash screen.
 
 Live: https://iinoufshahii.github.io/
 

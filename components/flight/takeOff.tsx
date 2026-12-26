@@ -5,6 +5,9 @@
 import { createRoot } from "react-dom/client";
 import { contact } from "@/lib/creative";
 
+/** Set once someone has flown in this tab, so a reload goes straight to the page. Also read in app/layout.tsx. */
+export const FLOWN_KEY = "nouf:flight-seen";
+
 const loadFlight = () => import("./flight");
 
 /** Fetch the flight and the Creative page early, as the cursor reaches the cord. */
@@ -25,11 +28,25 @@ async function card() {
 
 const details = { name: "Nouf Salar Dade Shah", role: "UI/UX & Creative Technologist", status: "Open to work", ...contact };
 
-export async function takeOff(commit: () => void) {
+type Options = {
+  /** What the plane slices open; the page itself unless given. */
+  source?: HTMLElement | null;
+  /** True once the visitor has skipped while the flight was still loading. */
+  cancelled?: () => boolean;
+};
+
+export async function takeOff(land: () => void, { source, cancelled }: Options = {}) {
+  const commit = () => {
+    try {
+      sessionStorage.setItem(FLOWN_KEY, "1");
+    } catch {}
+    land();
+  };
   try {
     // The Creative page must be ready before the plane lands on it.
     const [{ playFlight }] = await Promise.all([loadFlight(), import("@/components/creative/CreativePortfolio")]);
-    await playFlight({ commit, shot: "/creative/flight/work.jpg", lid: "/creative/flight/lid.jpg", contact: details, card });
+    if (cancelled?.()) return;
+    await playFlight({ commit, cancelled, source: source ?? undefined, shot: "/creative/flight/work.jpg", lid: "/creative/flight/lid.jpg", contact: details, card });
   } catch (error) {
     console.error(error);
     document.querySelectorAll(".fl, .fl-boarding").forEach((el) => el.remove());

@@ -330,3 +330,20 @@ div:has(> .cr-compare:focus-visible) { outline: 3px solid #2563eb; outline-offse
   25% { opacity: 1; }
   100% { opacity: 0; transform: translate(10px, -26px) scale(1.15); }
 }
+
+/* ================= Creative link: the sky the plane slices open (FlightSplash) ================= */
+.cr-takeoff { display: none; }
+html[data-start] { overflow: hidden; }
+html[data-link="creative"] .dev-splash { display: none; }
+html[data-start] .cr-takeoff { display: block; position: fixed; inset: 0; z-index: 110; overflow: hidden; background: #a6cce9; color: #111; }
+.cr-takeoff img { position: absolute; width: clamp(220px, 34vw, 520px); height: auto; }
+.cr-takeoff img:nth-of-type(1) { left: -6%; bottom: 8%; }
+.cr-takeoff img:nth-of-type(2) { left: 52%; top: 6%; scale: 0.75; }
+.cr-takeoff img:nth-of-type(3) { right: -9%; bottom: 20%; scale: 1.1; }
+.cr-takeoff-name { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; }
+.cr-takeoff-name .cr-display { font-size: clamp(2.8rem, 9vw, 6.5rem); }
+.cr-takeoff-name b { color: #c3222b; font-weight: 400; }
+.cr-takeoff-name .cr-type { font-size: 15px; }
+.cr-takeoff button { position: absolute; top: max(18px, env(safe-area-inset-top)); right: 18px; min-height: 44px; padding: 0 20px; border-radius: 22px; background: rgba(24, 18, 14, 0.78); color: #fff; font-weight: 500; }
+.cr-takeoff button:focus-visible { outline: 3px solid #2338c4; outline-offset: 3px; }
+html[data-start="creative"] .cr-takeoff button, html[data-start="creative"] .cr-takeoff-name .cr-type { display: none; }
