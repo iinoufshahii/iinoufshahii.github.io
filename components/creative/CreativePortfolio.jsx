@@ -30,8 +30,8 @@ import "./CreativePortfolio.css"; // last, so it can restyle the parts above
 
 const T = "/creative/tfc";
 
-/** My freelancing site. Empty until it has a public address; the footer button shows up once this is set. */
-const FREELANCE = "";
+/** My freelancing site, a repository of its own. */
+const FREELANCE = "https://iinoufshahii.github.io/websites/";
 
 /** The three stops: my story there, and the designs it gave me. */
 const stops = [
@@ -756,11 +756,9 @@ function CoffeeCorner() {
         )}
       </div>
       <div ref={box} className="nb-coffee">{yet && <CoffeePourMenu defaultValue="cappuccino" />}</div>
-      {FREELANCE && (
-        <LiquidLink href={FREELANCE} className="cr-display" radius={99} textColor="#111" baseColor="#ffffff" idleIntensity={0.7} thickness={1.8} glow={1.4} shineSize={26}>
-          Click here to discuss it over a coffee
-        </LiquidLink>
-      )}
+      <LiquidLink href={FREELANCE} className="cr-display" radius={99} textColor="#111" baseColor="#ffffff" idleIntensity={0.7} thickness={1.8} glow={1.4} shineSize={26}>
+        Click here to discuss it over a coffee
+      </LiquidLink>
     </div>
   );
 }
