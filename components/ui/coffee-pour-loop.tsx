@@ -1,16 +1,16 @@
 "use client";
 
 /**
- * Coffee Pour Menu. Designed & built by Aakash Mehra.
+ * Coffee pour loop: the Coffee Pour Menu designed & built by Aakash Mehra,
+ * without its menu.
  *
- * A menu of drinks beside a hand-drawn SVG stage. Picking a drink knocks the
- * current cup off the stage, springs the next vessel in and pours its recipe
- * with a small hand-rolled physics loop (gravity, springs, damped waves).
+ * A hand-drawn SVG stage that makes one drink after another. Each new drink
+ * knocks the current cup off the stage, springs the next vessel in and pours its
+ * recipe with a small hand-rolled physics loop (gravity, springs, damped waves).
  */
 
 import * as React from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { cn } from "@/lib/utils";
+import { useReducedMotion } from "motion/react";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */
@@ -30,14 +30,6 @@ export interface CoffeeLayer {
 }
 
 export interface CoffeeItem {
-  /** Unique id, used for selection. */
-  id: string;
-  /** Display name, e.g. "Cappuccino". */
-  name: string;
-  /** Small line under the name, e.g. "180 ml · velvety". */
-  subtitle?: string;
-  /** Spoken by screen readers when the drink is shown. */
-  description?: string;
   /** Vessel to serve it in. */
   vessel: CoffeeVessel;
   /** Pours in order. A milk pour after espresso overlaps it slightly. */
@@ -52,69 +44,15 @@ export interface CoffeeItem {
   blend?: number;
 }
 
-export interface CoffeePourMenuProps {
-  /** Drinks to show. Defaults to Espresso, Americano, Cappuccino and Latte. */
-  items?: CoffeeItem[];
-  /** Initially selected id (uncontrolled). Defaults to the first item. */
-  defaultValue?: string;
-  /** Selected id (controlled). */
-  value?: string;
-  /** Called when the user picks a drink. */
-  onValueChange?: (id: string) => void;
-  /** Extra classes for the root element. */
-  className?: string;
-}
-
-export const DEFAULT_COFFEE_ITEMS: CoffeeItem[] = [
-  {
-    id: "espresso",
-    name: "Espresso",
-    subtitle: "30 ml · bold",
-    description: "a short, intense shot with golden crema",
-    vessel: "demitasse",
-    layers: [{ type: "espresso", amount: 0.72 }],
-    crema: true,
-  },
-  {
-    id: "americano",
-    name: "Americano",
-    subtitle: "240 ml · smooth",
-    description: "espresso over hot water",
-    vessel: "glass-mug",
-    layers: [
-      { type: "water", amount: 0.54 },
-      { type: "espresso", amount: 0.24 },
-    ],
-    crema: true,
-    blend: 0.9,
-  },
-  {
-    id: "cappuccino",
-    name: "Cappuccino",
-    subtitle: "180 ml · velvety",
-    description: "espresso with steamed milk and foam",
-    vessel: "cup",
-    layers: [
-      { type: "espresso", amount: 0.3 },
-      { type: "milk", amount: 0.44 },
-    ],
-    foam: 0.14,
-    art: "heart",
-  },
-  {
-    id: "latte",
-    name: "Latte",
-    subtitle: "300 ml · mellow",
-    description: "espresso with lots of steamed milk and microfoam",
-    vessel: "tall-glass",
-    layers: [
-      { type: "espresso", amount: 0.25 },
-      { type: "milk", amount: 0.51 },
-    ],
-    foam: 0.11,
-    blend: 0.15,
-  },
+/** In the order they are made. */
+const DRINKS: CoffeeItem[] = [
+  { vessel: "cup", layers: [{ type: "espresso", amount: 0.3 }, { type: "milk", amount: 0.44 }], foam: 0.14, art: "heart" },
+  { vessel: "tall-glass", layers: [{ type: "espresso", amount: 0.25 }, { type: "milk", amount: 0.51 }], foam: 0.11, blend: 0.15 },
+  { vessel: "demitasse", layers: [{ type: "espresso", amount: 0.72 }], crema: true },
+  { vessel: "glass-mug", layers: [{ type: "water", amount: 0.54 }, { type: "espresso", amount: 0.24 }], crema: true, blend: 0.9 },
 ];
+/** Time for the slowest pour to settle, plus a moment to look at it. */
+const NEXT_CUP = 7000;
 
 /* -------------------------------------------------------------------------- */
 /*                                  Geometry                                  */
@@ -393,7 +331,7 @@ function makeCup(key: number, item: CoffeeItem): Cup {
     geo,
     mode: "wait",
     wait: 0,
-    x: W + 160,
+    x: W + 420, // past the edge of a stage much wider than the drawing
     y: FLOOR,
     vx: 0,
     vy: 0,
@@ -1383,16 +1321,10 @@ function Defs({ id }: { id: (s: string) => string }) {
 /*                                  Component                                 */
 /* -------------------------------------------------------------------------- */
 
-export function CoffeePourMenu({
-  items = DEFAULT_COFFEE_ITEMS,
-  defaultValue,
-  value,
-  onValueChange,
-  className,
-}: CoffeePourMenuProps) {
-  const [inner, setInner] = React.useState(defaultValue ?? items[0]?.id);
-  const selectedId = value ?? inner;
-  const selected = items.find((i) => i.id === selectedId) ?? items[0];
+/** Fills its parent. Makes the next drink only while `playing`. */
+export function CoffeePourLoop({ playing = true }: { playing?: boolean }) {
+  const [turn, setTurn] = React.useState(0);
+  const selected = DRINKS[turn % DRINKS.length];
   const reduce = useReducedMotion() ?? false;
   const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const id = React.useCallback((s: string) => `cpm${uid}-${s}`, [uid]);
@@ -1403,8 +1335,13 @@ export function CoffeePourMenu({
   const spillEls = React.useRef<SVGGElement>(null);
   const raf = React.useRef(0);
   const nextKey = React.useRef(1);
-  const shown = React.useRef<string | null>(null);
-  const btns = React.useRef<(HTMLButtonElement | null)[]>([]);
+  const shown = React.useRef<CoffeeItem | null>(null);
+
+  React.useEffect(() => {
+    if (!playing || reduce) return;
+    const timer = setInterval(() => setTurn((n) => n + 1), NEXT_CUP);
+    return () => clearInterval(timer);
+  }, [playing, reduce]);
 
   const loop = React.useCallback(() => {
     if (raf.current) return;
@@ -1461,15 +1398,14 @@ export function CoffeePourMenu({
     raf.current = 0;
   }, []);
 
-  // Selection changed: the current cup leaves, the newest choice always wins.
+  // Next drink: the current cup leaves and the new one comes in.
   React.useEffect(() => {
-    if (!selected) return;
     const live = [...sim.current.values()].some((c) => c.mode !== "fall" && c.mode !== "fadeOut");
-    if (live && shown.current === selected.id) {
+    if (live && shown.current === selected) {
       loop();
       return;
     }
-    shown.current = selected.id;
+    shown.current = selected;
     let falling = 0;
     for (const c of [...sim.current.values()]) {
       if (c.mode === "fall" || c.mode === "fadeOut") {
@@ -1528,118 +1464,30 @@ export function CoffeePourMenu({
     [loop],
   );
 
-  const select = (itemId: string) => {
-    if (itemId === selectedId) return;
-    if (value === undefined) setInner(itemId);
-    onValueChange?.(itemId);
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const i = items.findIndex((it) => it.id === selectedId);
-    let n = -1;
-    if (e.key === "ArrowDown" || e.key === "ArrowRight") n = (i + 1) % items.length;
-    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") n = (i - 1 + items.length) % items.length;
-    else if (e.key === "Home") n = 0;
-    else if (e.key === "End") n = items.length - 1;
-    if (n < 0) return;
-    e.preventDefault();
-    select(items[n].id);
-    btns.current[n]?.focus();
-  };
-
   return (
-    <div
-      className={cn(
-        "relative grid w-full items-center gap-5 rounded-[32px] bg-[#e4cdb0] p-4 text-[#3a271d] sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:gap-10 sm:p-10",
-        className,
-      )}
-    >
-      <div
-        role="radiogroup"
-        aria-label="Coffee menu"
-        onKeyDown={onKeyDown}
-        className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-col sm:gap-1"
-      >
-        {items.map((it, i) => {
-          const active = it.id === selected?.id;
-          return (
-            <button
-              key={it.id}
-              ref={(el) => {
-                btns.current[i] = el;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              tabIndex={active ? 0 : -1}
-              onPointerEnter={(e) => e.pointerType === "mouse" && select(it.id)}
-              onFocus={() => select(it.id)}
-              onClick={() => select(it.id)}
-              className="group relative rounded-2xl px-3.5 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#b97a45]/60 sm:px-6 sm:py-4"
-            >
-              {active && (
-                <motion.span
-                  layoutId={`${uid}-pill`}
-                  className="absolute inset-0 rounded-2xl bg-[#f7ecdd]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),inset_0_0_0_1px_rgba(185,122,69,0.32),0_1px_2px_rgba(90,55,25,0.08),0_14px_30px_-16px_rgba(90,55,25,0.4)]"
-                  transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
-                />
-              )}
-              <span className="relative flex">
-                <span className="flex min-w-0 flex-col">
-                  <span
-                    className={cn(
-                      "truncate text-[19px] leading-tight font-medium tracking-[-0.025em] transition-colors duration-300 sm:text-[34px] sm:leading-[1.1]",
-                      active ? "text-[#3a271d]" : "text-[#3a271d]/50 group-hover:text-[#3a271d]/75",
-                    )}
-                  >
-                    {it.name}
-                  </span>
-                  {it.subtitle && (
-                    <span
-                      className={cn(
-                        "mt-0.5 truncate text-[11.5px] tracking-tight transition-colors duration-300 sm:mt-1 sm:text-[13px]",
-                        active ? "text-[#9a5e2e]" : "text-[#6b4a35]/70",
-                      )}
-                    >
-                      {it.subtitle}
-                    </span>
-                  )}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="relative aspect-[9/10] w-full overflow-hidden rounded-[26px] bg-[radial-gradient(80%_62%_at_50%_42%,#fbf1e3_0%,#f0dcc2_45%,#e2c6a3_80%,#d6b791_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),inset_0_0_0_1px_rgba(120,75,35,0.08),0_30px_60px_-30px_rgba(90,55,25,0.5)]">
-        <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" aria-hidden="true">
-          <Defs id={id} />
-          <linearGradient id={id("table")} x1={0} y1={0} x2={0} y2={1}>
-            <stop offset={0} stopColor="rgb(110,66,30)" stopOpacity={0} />
-            <stop offset={1} stopColor="rgb(110,66,30)" stopOpacity={0.14} />
-          </linearGradient>
-          <radialGradient id={id("pool")}>
-            <stop offset={0} stopColor="rgb(255,248,236)" stopOpacity={0.45} />
-            <stop offset={1} stopColor="rgb(255,248,236)" stopOpacity={0} />
-          </radialGradient>
-          <rect x={0} y={FLOOR - 36} width={W} height={H - FLOOR + 36} fill={`url(#${id("table")})`} />
-          {/* pool of pendant light on the counter */}
-          <ellipse cx={CX} cy={FLOOR + 2} rx={170} ry={46} fill={`url(#${id("pool")})`} />
-          {[...cups].reverse().map((c) => (
-            <CupView key={c.key} cup={c} id={id} register={register} />
+    <div className="relative h-full w-full overflow-hidden rounded-[inherit] bg-[radial-gradient(80%_62%_at_50%_42%,#fbf1e3_0%,#f0dcc2_45%,#e2c6a3_80%,#d6b791_100%)]">
+      <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+        <Defs id={id} />
+        <linearGradient id={id("table")} x1={0} y1={0} x2={0} y2={1}>
+          <stop offset={0} stopColor="rgb(110,66,30)" stopOpacity={0} />
+          <stop offset={1} stopColor="rgb(110,66,30)" stopOpacity={0.14} />
+        </linearGradient>
+        <radialGradient id={id("pool")}>
+          <stop offset={0} stopColor="rgb(255,248,236)" stopOpacity={0.45} />
+          <stop offset={1} stopColor="rgb(255,248,236)" stopOpacity={0} />
+        </radialGradient>
+        <rect x={-W * 2} y={FLOOR - 36} width={W * 5} height={H - FLOOR + 36} fill={`url(#${id("table")})`} />
+        {/* pool of pendant light on the counter */}
+        <ellipse cx={CX} cy={FLOOR + 2} rx={170} ry={46} fill={`url(#${id("pool")})`} />
+        {[...cups].reverse().map((c) => (
+          <CupView key={c.key} cup={c} id={id} register={register} />
+        ))}
+        <g ref={spillEls}>
+          {Array.from({ length: SPILLS }, (_, i) => (
+            <circle key={i} r={0} />
           ))}
-          <g ref={spillEls}>
-            {Array.from({ length: SPILLS }, (_, i) => (
-              <circle key={i} r={0} />
-            ))}
-          </g>
-        </svg>
-        <p aria-live="polite" className="sr-only">
-          {selected ? `${selected.name}: ${selected.description ?? selected.subtitle ?? ""}` : ""}
-        </p>
-      </div>
+        </g>
+      </svg>
     </div>
   );
 }
-
-export default CoffeePourMenu;

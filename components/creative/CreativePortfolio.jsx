@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight, Camera, Clapperboard, Globe, Home, ListChecks, Plane, ShoppingBag, User } from "lucide-react";
 import { FaGithub, FaLinkedinIn } from "react-icons/fa";
-import { contact, extras, issues, timeline } from "@/lib/creative";
+import { contact, issues, timeline } from "@/lib/creative";
 import { NunMark } from "@/components/ui/nun-mark";
 import { SkillLoops } from "@/components/ui/skill-loops";
 import { LoopVideo } from "./LoopVideo";
@@ -19,7 +19,7 @@ import { WorkVisual } from "./WorkVisual";
 import ProfileCard from "@/components/ProfileCard";
 import AccordionGallery from "./AccordionGallery";
 import CircleMenu from "./CircleMenu";
-import { CoffeePourMenu } from "@/components/ui/coffee-pour-menu";
+import { CoffeePourLoop } from "@/components/ui/coffee-pour-loop";
 import DepthCarousel from "./DepthCarousel";
 import InfiniteSpiral from "./InfiniteSpiral";
 import LightRays from "./LightRays";
@@ -105,7 +105,7 @@ const products = [
 const currently = [
   ["Learning", "Motion design, creative coding & interaction details"],
   ["Exploring", "Where generative AI fits into the design process"],
-  ["Making", "A portfolio with two personalities (flip the switch)"],
+  ["Making", "Websites, and growing my Instagram page"],
 ];
 
 const stats = [
@@ -222,11 +222,10 @@ function Cover() {
       <Clouds />
       <div className="nb-hero-in">
         <div>
-          <p className="cr-tag nb-tag">Open to opportunities</p>
           <h1 className="cr-display">You&apos;re reading <em className="cr-sticker">The Nouf Edit</em></h1>
           <p className="nb-standfirst">UI/UX designer & creative technologist. Three countries, one suitcase of work.</p>
           <p className="nb-actions">
-            <a className="nb-button cr-display" href={contact.cv} download>Grab my resume</a>
+            <a className="nb-button cr-display" href={contact.cv} target="_blank" rel="noreferrer">Grab my resume</a>
             <a className="nb-ghost cr-type" href="#trip">Start the trip</a>
           </p>
         </div>
@@ -589,10 +588,6 @@ function Work() {
           <Shelf />
           <Out href="https://payhip.com/TheFitrahCode">Visit the shop</Out>
           <Shares />
-          <div className="nb-also nb-glass">
-            <h3 className="cr-display">Also made</h3>
-            <ul>{extras.map((x) => <li key={x.title}><b>{x.href ? <a href={x.href} target="_blank" rel="noreferrer">{x.title}</a> : x.title}</b><span className="cr-type">{x.tag}</span></li>)}</ul>
-          </div>
           <div className="nb-toolbox nb-glass">
             <h3 className="cr-display">My toolbox</h3>
             <SkillLoops mode="creative" />
@@ -626,6 +621,14 @@ const photos = [
   ["snow-line", "Soft clouds resting on a snowy ridge"],
   ["river-deck", "Chair on a wooden deck beside a mountain river"],
 ].map(([file, alt]) => ({ id: file, alt, src: `/creative/photos/${file}-s.webp`, full: `/creative/photos/${file}.webp` }));
+
+/** What I do off the clock, as paper cutouts scattered around the text: file, what it shows, its place. */
+const hobbies = [
+  ["camera", "Paper cutout of a camera"],
+  ["cafe", "Paper cutout of a small cafe with a striped awning"],
+  ["cod-mobile", "Paper cutout of Call of Duty: Mobile being played on a phone"],
+  ["gta-v", "Paper cutout of a sports car and palm trees at sunset, for GTA V"],
+];
 
 /** The album: a deep stack of photos you drag, scroll or arrow through. It starts on the photo you picked. */
 function Album({ at, close }) {
@@ -665,13 +668,16 @@ function Photos() {
     <section id="photos" data-chapter className="nb-photos">
       <div className="nb-body">
         <div>
-          <h2 className="cr-display">Off the clock: photography</h2>
-          <p className="nb-lead">When I&apos;m not designing, I&apos;m out with a camera.</p>
+          <h2 className="cr-display">Off the clock</h2>
+          <p className="nb-lead">When I&apos;m not designing, I&apos;m out with a camera. Or in a cafe or on my couch playing video games.</p>
           <p className="nb-album-open">
             <button type="button" className="nb-button cr-display" onClick={() => setOpen(0)}>Open the album</button>
             {!reduce && <button type="button" className="nb-pause cr-type" onClick={() => setPaused(!paused)}>{paused ? "Play" : "Pause"}</button>}
           </p>
         </div>
+        <ul className="nb-hobbies">
+          {hobbies.map(([file, alt]) => <li key={file}><img src={`/creative/hobbies/${file}.webp`} alt={alt} loading="lazy" /></li>)}
+        </ul>
         {reduce ? (
           <ul className="nb-prints">
             {photos.map((p, i) => <li key={p.id}><button type="button" onClick={() => setOpen(i)}><img src={p.src} alt={p.alt} loading="lazy" /></button></li>)}
@@ -755,7 +761,7 @@ function CoffeeCorner() {
           <SplitFlapText words={offer} charset="alpha" padTo={15} flipDuration={0.09} stagger={0.045} flipsPerChar={5} cycleDelay={2600} gap={3} tileRadius={5} tileColor="#17181c" textColor="#fff8ea" depth={0.6} glare={0.35} fontSize="calc((100cqi - 42px) / 11.7)" />
         )}
       </div>
-      <div ref={box} className="nb-coffee">{yet && <CoffeePourMenu defaultValue="cappuccino" />}</div>
+      <div ref={box} className="nb-coffee">{yet && <CoffeePourLoop playing={now} />}</div>
       <LiquidLink href={FREELANCE} className="cr-display" radius={99} textColor="#111" baseColor="#ffffff" idleIntensity={0.7} thickness={1.8} glow={1.4} shineSize={26}>
         Click here to discuss it over a coffee
       </LiquidLink>
@@ -792,7 +798,7 @@ function SayHi() {
           <h2 className="cr-display" aria-label="Say hi">Say <Greeting /></h2>
           <a className="nb-email" href={`mailto:${contact.email}`}>{contact.email}</a>
           <p className="nb-social">
-            <a className="nb-button cr-display" href={contact.cv} download>See resume</a>
+            <a className="nb-button cr-display" href={contact.cv} target="_blank" rel="noreferrer">See resume</a>
             <a className="nb-round" href={contact.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"><FaLinkedinIn size={18} /></a>
             <a className="nb-round" href={contact.github} target="_blank" rel="noreferrer" aria-label="GitHub"><FaGithub size={20} /></a>
           </p>

@@ -18,6 +18,14 @@ const certificates = [
       "Building, tracing and deploying LLM apps on OCI: prompt engineering, fine-tuning and RAG with LangChain.",
   },
   {
+    slug: "claude-code-101",
+    name: "Claude Code 101",
+    issuer: "Claude Academy",
+    issued: "Dec 2026",
+    blurb:
+      "Coding with an AI agent: the Explore, Plan, Code, Commit workflow, CLAUDE.md, subagents, MCP servers and hooks.",
+  },
+  {
     slug: "outskill-genai",
     name: "Generative AI Mastermind",
     issuer: "Outskill",
@@ -34,6 +42,14 @@ const certificates = [
       "AI, ML and deep learning fundamentals, LLMs, and the OCI AI services portfolio.",
   },
   {
+    slug: "claude-101",
+    name: "Claude 101",
+    issuer: "Claude Academy",
+    issued: "Dec 2026",
+    blurb:
+      "Working with Claude end to end: setting goals, giving context, checking results, connected apps, projects and skills.",
+  },
+  {
     slug: "oci-cloud-foundations",
     name: "OCI Cloud Foundations Associate",
     issuer: "Oracle Cloud Infrastructure",
@@ -48,6 +64,14 @@ const certificates = [
     issued: "Feb 2025",
     blurb:
       "Switch and router configuration, IPv4/IPv6 addressing, the OSI model and network security basics.",
+  },
+  {
+    slug: "ai-masterclass",
+    name: "AI Masterclass 1.0",
+    issuer: "ReallyMaktoob",
+    issued: "Dec 2026",
+    blurb:
+      "Certificate of completion for the AI Masterclass 1.0.",
   },
   {
     slug: "aws-cloud-101",

@@ -82,7 +82,7 @@ export default function Contact() {
             </a>
           </li>
           <li className="relative">
-            <a href="/nouf-shah-cv.pdf" download aria-label="Download CV" className={round}>
+            <a href="/nouf-shah-cv.pdf" target="_blank" rel="noreferrer" aria-label="Open my resume (PDF)" className={round}>
               <FileText size={18} />
               <Tip>Resume</Tip>
             </a>

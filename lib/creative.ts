@@ -88,15 +88,6 @@ export const issues: Issue[] = [
   }
 ];
 
-export type Extra = { title: string; tag: string; href?: string };
-
-/** Smaller things, mentioned and not shown. */
-export const extras: Extra[] = [
-  { title: "Space Exploration animation", tag: "Creative code", href: "https://github.com/iinoufshahii/Space-CodeBlock-Animation" },
-  { title: "Custom GPTs & AI automations", tag: "AI tooling" },
-  { title: "Notion OS", tag: "Productivity system" },
-];
-
 export type Role = { period: string; place: string; org: string; role: string; summary: string };
 
 /** Experience that belongs on the Creative side. The rest is on the Developer side. */
