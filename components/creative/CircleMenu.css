@@ -1,0 +1,24 @@
+.circle-menu{position:fixed;right:20px;bottom:20px;z-index:55;width:56px;height:56px;transition:transform .45s cubic-bezier(.2,1,.3,1)}
+.circle-menu:is(.is-open,.is-closing){transform:translate(-136px,-136px)}
+/* the glass plate behind the open ring */
+.circle-menu::before{content:"";position:absolute;inset:-152px;border-radius:50%;background:radial-gradient(rgba(255,255,255,.5),rgba(255,255,255,.72));box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),inset 0 2px 0 #fff,0 30px 60px -24px rgba(14,44,74,.7);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);transform:scale(.18);opacity:0;visibility:hidden;transition:transform .45s cubic-bezier(.2,1,.3,1),opacity .25s,visibility 0s .45s}
+.circle-menu.is-open::before{transform:none;opacity:1;visibility:visible;transition-delay:0s}
+.circle-menu__trigger{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#111;color:#fff;cursor:pointer;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),0 14px 26px -12px rgba(14,44,74,.9)}
+.circle-menu__trigger:hover{background:#2b2b2e}
+.circle-menu__trigger svg{grid-area:1/1;transition:opacity .2s,filter .2s}
+.circle-menu:not(.is-open) .circle-menu__trigger svg:last-child,.circle-menu.is-open .circle-menu__trigger svg:first-child{opacity:0;filter:blur(10px)}
+.circle-menu.is-closing .circle-menu__trigger{animation:cm-swell var(--spin) linear,cm-shake .07s linear infinite}
+.circle-menu__ring{position:absolute;inset:0;margin:0;padding:0;list-style:none}
+.circle-menu.is-closing .circle-menu__ring{animation:cm-spin var(--spin) linear}
+.circle-menu__ring li{position:absolute;inset:4px;visibility:hidden;transition:transform .3s cubic-bezier(.4,0,.6,1) calc(var(--i)*.055s),visibility 0s calc(var(--i)*.055s + .3s)}
+.circle-menu.is-open li{visibility:visible;transform:translate(var(--x),var(--y));transition:transform .5s cubic-bezier(.2,1.3,.35,1) calc(var(--i)*.02s)}
+.circle-menu__ring a{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:rgba(255,255,255,.92);color:#111;box-shadow:inset 0 0 0 1px #fff,0 8px 16px -10px rgba(14,44,74,.8);text-decoration:none;transition:scale .1s,background .1s}
+.circle-menu__ring a:hover{scale:1.1;background:#fff}
+.circle-menu__ring a[aria-current]{background:#d3202b;color:#fff}
+.circle-menu__ring span{position:absolute;left:50%;top:100%;margin-top:3px;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;line-height:1.2;color:#111}
+.circle-menu.is-closing span{opacity:0}
+.circle-menu :is(a,button):focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+@keyframes cm-spin{to{transform:rotate(-360deg);filter:blur(1px)}}
+@keyframes cm-swell{85%{scale:1.4;background:#55555a}}
+@keyframes cm-shake{25%{translate:2px 0}50%{translate:-2px 0}}
+@media(prefers-reduced-motion:reduce){.circle-menu,.circle-menu *,.circle-menu::before{transition:none!important;animation:none!important}}

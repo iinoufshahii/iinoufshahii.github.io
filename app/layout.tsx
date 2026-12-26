@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Anton, Geist, Geist_Mono, Instrument_Serif, JetBrains_Mono, Space_Grotesk, Space_Mono } from "next/font/google";
+import { Anton, Geist, Geist_Mono, Instrument_Serif, JetBrains_Mono, Pirata_One, Reenie_Beanie, Space_Grotesk, Space_Mono } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,6 +16,10 @@ const geistMono = Geist_Mono({
 // so these only download once Creative mode is shown.
 const anton = Anton({ variable: "--font-anton", weight: "400", subsets: ["latin"], preload: false });
 const spaceMono = Space_Mono({ variable: "--font-space-mono", weight: ["400", "700"], subsets: ["latin"], preload: false });
+
+// Handwriting and blackletter for the notebook in the flight between the two sides
+const reenie = Reenie_Beanie({ variable: "--font-reenie", weight: "400", subsets: ["latin"], preload: false });
+const pirata = Pirata_One({ variable: "--font-pirata", weight: "400", subsets: ["latin"], preload: false });
 
 // Developer-mode display and code faces
 const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"] });
@@ -52,7 +56,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${anton.variable} ${spaceMono.variable} ${grotesk.variable} ${jetbrains.variable} ${serif.variable} antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${anton.variable} ${spaceMono.variable} ${reenie.variable} ${pirata.variable} ${grotesk.variable} ${jetbrains.variable} ${serif.variable} antialiased`}
     >
       <body className="min-h-screen bg-[#050508] text-slate-100">{children}</body>
     </html>

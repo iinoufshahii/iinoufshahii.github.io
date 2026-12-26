@@ -247,25 +247,6 @@ body {
 .cr-display { font-family: var(--font-anton), Impact, sans-serif; letter-spacing: 0.01em; text-transform: uppercase; line-height: 0.92; }
 .cr-type { font-family: var(--font-space-mono), ui-monospace, monospace; }
 
-/* Rays radiating from below the centre */
-.cr-sunburst {
-  background:
-    radial-gradient(ellipse at 50% 60%, transparent 30%, rgba(0, 0, 0, 0.55) 100%),
-    repeating-conic-gradient(from 0deg at 50% 62%, #1c1c1c 0deg 6deg, #0d0d0d 6deg 12deg);
-}
-.cr-sunburst-light {
-  background:
-    radial-gradient(ellipse at 50% 55%, transparent 35%, rgba(214, 233, 252, 0.7) 100%),
-    repeating-conic-gradient(from 0deg at 50% 55%, #eef6ff 0deg 6deg, #dcecfb 6deg 12deg);
-}
-.cr-sunburst-red {
-  background:
-    radial-gradient(ellipse at 80% 80%, transparent 20%, rgba(120, 10, 16, 0.45) 100%),
-    repeating-conic-gradient(from 0deg at 85% 90%, #e0353d 0deg 6deg, #d12a33 6deg 12deg);
-}
-.cr-dots { background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1.6px); background-size: 7px 7px; }
-.cr-dots-dark { background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1px, transparent 1.6px); background-size: 7px 7px; }
-
 /* Red word with white outline and a stepped dark-red extrusion */
 .cr-sticker {
   color: #e0353d;
@@ -288,12 +269,18 @@ body {
   text-transform: uppercase;
   box-shadow: 3px 3px 0 #111;
 }
-.cr-shadow { box-shadow: 7px 7px 0 #e0353d; }
-.cr-shadow-ink { box-shadow: 6px 6px 0 #111; }
 
-@keyframes cr-spin { to { transform: rotate(360deg); } }
-.cr-spin { animation: cr-spin 14s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .cr-spin { animation: none; } }
+/* Pictures fade in when they swap */
+.cr-fade { animation: cr-fade 180ms ease-out; }
+@keyframes cr-fade { from { opacity: 0; } }
+/* Rows that scroll sideways */
+.cr-strip { scrollbar-width: thin; scrollbar-color: #e0353d transparent; }
+/* The compare handle: an invisible range input over the picture; vertical swipes still scroll the page */
+.cr-compare { -webkit-appearance: none; appearance: none; margin: 0; background: transparent; opacity: 0; touch-action: pan-y; }
+.cr-compare::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 100vh; }
+.cr-compare::-moz-range-thumb { width: 44px; height: 100vh; }
+div:has(> .cr-compare:focus-visible) { outline: 3px solid #2563eb; outline-offset: 3px; }
+.cr-viewer::backdrop { background: rgba(0, 0, 0, 0.85); }
 
 
 /* ================= Developer mode: techy type ================= */
@@ -329,3 +316,17 @@ body {
   .wave-letter { animation: none; }
 }
 
+
+/* ================= Roaming Loofy (Creative mode) ================= */
+.loofy-pet-hop { animation: loofy-hop 0.5s ease-out; }
+@keyframes loofy-hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-18px); }
+}
+/* Hearts drift up and fade */
+.loofy-pet-float-once { animation: loofy-float 1s ease-out forwards; }
+@keyframes loofy-float {
+  0% { opacity: 0; transform: translate(0, 4px) scale(0.8); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(10px, -26px) scale(1.15); }
+}

@@ -9,7 +9,9 @@ import {
   SiNodedotjs, SiReact, SiFlutter, SiFirebase, SiGooglegemini, SiLangchain, SiUltralytics,
   SiFastapi, SiDocker, SiKubernetes, SiGit, SiGitlab, SiPostman, SiAndroidstudio, SiAndroid,
   SiApachesuperset, SiFigma, SiNotion, SiWordpress, SiElementor, SiMake, SiMaterialdesign,
+  SiClaude, SiGithubcopilot,
 } from "react-icons/si";
+import { RiOpenaiFill } from "react-icons/ri";
 import { TbBrandOpenai } from "react-icons/tb";
 import { FaAws, FaJava } from "react-icons/fa6";
 
@@ -57,13 +59,22 @@ const devTools: Logo[] = [
 
 const creativeDesign: Logo[] = [
   { node: <SiFigma />, title: "Figma", hoverColor: "#f24e1e" },
-  { node: <Word>Canva</Word>, title: "Canva", hoverColor: "#00c4cc" },
-  { node: <Word>MidJourney</Word>, title: "MidJourney", hoverColor: "#ffffff" },
-  { node: <Word>Runway</Word>, title: "Runway ML", hoverColor: "#ffffff" },
-  { node: <Word>CapCut</Word>, title: "CapCut", hoverColor: "#ffffff" },
-  { node: <TbBrandOpenai />, title: "Custom GPTs", hoverColor: "#10a37f" },
+  { node: <Word>Canva</Word>, title: "Canva", hoverColor: "#008a91" },
+  { node: <Word>CapCut</Word>, title: "CapCut", hoverColor: "#111111" },
+  { node: <SiNotion />, title: "Notion", hoverColor: "#111111" },
   { node: <SiMake />, title: "Make.com", hoverColor: "#6d00cc" },
-  { node: <SiNotion />, title: "Notion", hoverColor: "#ffffff" },
+];
+
+const creativeAi: Logo[] = [
+  { node: <SiClaude />, title: "Claude", hoverColor: "#d97757" },
+  { node: <RiOpenaiFill />, title: "ChatGPT", hoverColor: "#10a37f" },
+  { node: <SiGooglegemini />, title: "Gemini", hoverColor: "#3b6fe0" },
+  { node: <SiGithubcopilot />, title: "Copilot", hoverColor: "#111111" },
+  { node: <Word>Antigravity</Word>, title: "Antigravity", hoverColor: "#3b6fe0" },
+  { node: <Word>Higgsfield</Word>, title: "Higgsfield", hoverColor: "#111111" },
+  { node: <Word>Flow</Word>, title: "Google Flow", hoverColor: "#3b6fe0" },
+  { node: <Word>MidJourney</Word>, title: "MidJourney", hoverColor: "#111111" },
+  { node: <Word>Runway</Word>, title: "Runway ML", hoverColor: "#111111" },
 ];
 
 const creativeBuild: Logo[] = [
@@ -83,8 +94,9 @@ export function SkillLoops({ mode }: { mode: "developer" | "creative" }) {
   const rows =
     mode === "creative"
       ? [
-          { label: "Design & AI creative tools", logos: creativeDesign, dir: "left" as const },
-          { label: "Frontend & build", logos: creativeBuild, dir: "right" as const },
+          { label: "Design", logos: creativeDesign, dir: "left" as const },
+          { label: "AI crew", logos: creativeAi, dir: "right" as const },
+          { label: "Frontend & build", logos: creativeBuild, dir: "left" as const },
         ]
       : [
           { label: "Languages", logos: devLanguages, dir: "left" as const },
@@ -95,7 +107,7 @@ export function SkillLoops({ mode }: { mode: "developer" | "creative" }) {
     <div className="space-y-8 text-slate-300">
       {rows.map((row) => (
         <div key={row.label}>
-          <p className="mb-3 text-center font-mono text-xs uppercase tracking-widest text-slate-500">{row.label}</p>
+          <p className={`mb-3 text-center font-mono text-xs uppercase tracking-widest ${mode === "creative" ? "text-white/75" : "text-slate-500"}`}>{row.label}</p>
           <LogoLoop
             key={mode + row.label}
             logos={row.logos}
@@ -105,7 +117,7 @@ export function SkillLoops({ mode }: { mode: "developer" | "creative" }) {
             gap={56}
             hoverSpeed={0}
             scaleOnHover
-            labels="hover"
+            labels={mode === "creative" ? "below" : "hover"}
             muted={0.4}
             ariaLabel={row.label}
           />
