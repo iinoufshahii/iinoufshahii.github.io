@@ -26,6 +26,14 @@ const certificates = [
       "Coding with an AI agent: the Explore, Plan, Code, Commit workflow, CLAUDE.md, subagents, MCP servers and hooks.",
   },
   {
+    slug: "mckinsey-forward",
+    name: "McKinsey.org Forward Program",
+    issuer: "McKinsey.org",
+    issued: "Dec 2026",
+    blurb:
+      "Structured problem-solving, clear communication, an adaptable mindset and a foundational digital toolkit.",
+  },
+  {
     slug: "outskill-genai",
     name: "Generative AI Mastermind",
     issuer: "Outskill",
