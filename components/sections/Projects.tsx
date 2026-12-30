@@ -24,7 +24,7 @@ import type { FolderProps } from "@/components/react-bits";
 import { SectionHead } from "@/components/dev/SectionHead";
 import { WaveLettering } from "@/components/ui/wave-lettering";
 
-/** One featured project: a floating phone beside a serif heading, the problem, what I built and a code link. */
+/** One featured project: a floating phone beside a serif heading, the problem, what I built, what I learned and a code link. */
 function Featured({ p, i }: { p: FeaturedProject; i: number }) {
   const flip = i % 2 === 1;
   return (
@@ -79,14 +79,18 @@ function Featured({ p, i }: { p: FeaturedProject; i: number }) {
             </dt>
             <dd className="text-slate-300">{p.built}</dd>
           </div>
+          {p.learned && (
+            <div>
+              <dt className="dev-serif text-base italic text-sky-200/90">
+                What I learned
+              </dt>
+              <dd className="text-slate-300">{p.learned}</dd>
+            </div>
+          )}
         </dl>
 
-        <div className="mt-6">
-          {p.codePending ? (
-            <span className="dev-mono text-xs text-slate-500">
-              code: coming soon
-            </span>
-          ) : (
+        {p.github && (
+          <div className="mt-6">
             <a
               href={p.github}
               target="_blank"
@@ -95,8 +99,8 @@ function Featured({ p, i }: { p: FeaturedProject; i: number }) {
             >
               <FaGithub size={14} /> View the code <ArrowUpRight size={13} />
             </a>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </motion.article>
   );
