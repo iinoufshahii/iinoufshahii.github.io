@@ -13,7 +13,6 @@ export function DeviceFrame({ children, className = "", label }: { children?: Re
   const py = useMotionValue(0);
   const rotateY = useSpring(useTransform(px, [-0.5, 0.5], [-16, 16]), { stiffness: 150, damping: 18 });
   const rotateX = useSpring(useTransform(py, [-0.5, 0.5], [12, -12]), { stiffness: 150, damping: 18 });
-  const glareX = useTransform(px, [-0.5, 0.5], ["10%", "90%"]);
 
   const move = (e: React.PointerEvent) => {
     if (reduce || !ref.current) return;
@@ -48,12 +47,6 @@ export function DeviceFrame({ children, className = "", label }: { children?: Re
             {children}
             {/* Dynamic island */}
             <span aria-hidden className="absolute left-1/2 top-2.5 z-10 h-[22px] w-[32%] -translate-x-1/2 rounded-full bg-black" />
-            {/* Glass glare that follows the tilt */}
-            <motion.span
-              aria-hidden
-              style={{ left: glareX }}
-              className="pointer-events-none absolute -top-1/4 z-10 h-[150%] w-1/3 -translate-x-1/2 rotate-[20deg] bg-gradient-to-r from-transparent via-white/[0.07] to-transparent"
-            />
           </div>
         </div>
       </motion.div>

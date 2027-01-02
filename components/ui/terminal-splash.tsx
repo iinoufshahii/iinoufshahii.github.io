@@ -58,13 +58,15 @@ export function TerminalSplash() {
     const close = () => setOpen(false);
     // Skip for reduced motion, and after the first view in this tab so reloads aren't slowed down.
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // A Creative link has its own splash, the flight.
+    const creative = document.documentElement.dataset.link === "creative";
     let seen = false;
     try {
       seen = sessionStorage.getItem(SEEN_KEY) === "1";
     } catch {
       // Storage can be blocked (private mode); then the splash simply plays.
     }
-    const t = reduce || seen ? setTimeout(close, 0) : undefined;
+    const t = reduce || seen || creative ? setTimeout(close, 0) : undefined;
     const prev = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     window.addEventListener("keydown", close);
@@ -88,7 +90,7 @@ export function TerminalSplash() {
           key="splash"
           role="status"
           aria-label="Loading Nouf's portfolio"
-          className="fixed inset-0 z-[100] grid place-items-center bg-[#050508] px-5"
+          className="dev-splash fixed inset-0 z-[100] grid place-items-center bg-[#050508] px-5"
           exit={{ y: "-100%" }}
           transition={{ duration: 0.75, ease: [0.76, 0, 0.24, 1] }}
         >

@@ -20,6 +20,19 @@ const eslintConfig = defineConfig([
     "components/Prism.jsx",
     "components/ProfileCard.jsx",
     "components/Folder.jsx",
+    "components/creative/AccordionGallery.jsx",
+    "components/creative/DepthCarousel.jsx",
+    "components/creative/InfiniteSpiral.jsx",
+    "components/creative/LightRays.jsx",
+    "components/creative/PaperCrumple.jsx",
+    "components/creative/SpecularButton.jsx",
+    "components/creative/SplitFlapText.jsx",
+    "components/creative/TearTicket.jsx",
+    "components/flight/ReflectiveCard.jsx",
+    // Coffee Pour Menu by Aakash Mehra (21st.dev), also as it ships.
+    "components/ui/coffee-pour-menu.tsx",
+    // The garden is a finished page of its own.
+    "public/garden/**",
   ]),
 ]);
 

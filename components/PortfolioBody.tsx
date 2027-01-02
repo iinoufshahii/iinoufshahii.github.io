@@ -15,7 +15,7 @@ import dynamic from "next/dynamic";
 
 // Creative mode is a whole second site; only download it when someone pulls the cord.
 const CreativePortfolio = dynamic(() => import("@/components/creative/CreativePortfolio"), {
-  loading: () => <div className="min-h-screen bg-[#0d0d0d]" />,
+  loading: () => <div className="min-h-screen bg-[#a6cce9]" />,
 });
 
 /** Developer and Creative are two separate sites; the Navbar switch picks one. */
@@ -23,7 +23,7 @@ export default function PortfolioBody() {
   const { mode } = usePortfolio();
   // Switching modes swaps the whole page, so start the new one from the top (after it renders).
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, [mode]);
   if (mode === "creative") return <CreativePortfolio />;
   return (

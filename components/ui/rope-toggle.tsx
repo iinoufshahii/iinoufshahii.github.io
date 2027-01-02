@@ -204,7 +204,7 @@ export function RopeToggle({
       </button>
       {hint && (
         <span
-          className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] uppercase tracking-[0.2em] text-white/60"
+          className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/60 py-0.5 pl-2 pr-1.5 text-[10px] uppercase tracking-[0.2em] text-white/85"
           style={{ top: length + 40 }}
         >
           {hint}
