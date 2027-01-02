@@ -65,7 +65,7 @@ function airliner() {
   return g;
 }
 
-/** Two copies of the page as it looks now, each clipped to one side of the cut. */
+/** Two copies of the page as it looks now, each clipped to one side of the cut. WebGL canvases only copy in the frame they were drawn. */
 function halves(root, source, yl, yr) {
   const box = source.getBoundingClientRect(), originals = source.querySelectorAll("canvas");
   return [-1, 1].map((side) => {
@@ -73,7 +73,7 @@ function halves(root, source, yl, yr) {
     half.className = "fl-half"; half.inert = true;
     const poly = (gap) => side < 0 ? `polygon(0 0,100% 0,100% ${yr + gap}px,0 ${yl + gap}px)` : `polygon(0 ${yl - gap}px,100% ${yr - gap}px,100% 100%,0 100%)`;
     const edge = document.createElement("div"); edge.className = "edge"; edge.style.clipPath = poly(5);
-    const view = document.createElement("div"); view.style.clipPath = poly(0);
+    const view = document.createElement("div"); view.style.clipPath = poly(1); // a hair of overlap, so no line shows before the cut
     view.style.transform = "translateZ(0)"; // so the copy's fixed parts stay where they were
     const { fontFamily, color, lineHeight } = getComputedStyle(source);
     Object.assign(view.style, { fontFamily, color, lineHeight, background: getComputedStyle(document.body).backgroundColor });
@@ -85,7 +85,10 @@ function halves(root, source, yl, yr) {
   });
 }
 
-/** Gets the plane ready off screen, then hands back fly(onOpen): it crosses, and onOpen runs as the page parts. */
+/**
+ * Gets the plane ready off screen, then hands back cover(root), which lays a still copy of the page over everything.
+ * That gives fly(onOpen): the plane crosses, and onOpen runs as the copy parts.
+ */
 export async function preparePlane(source) {
   const W = innerWidth, H = innerHeight, yl = H * 0.72, yr = H * 0.3;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -103,7 +106,9 @@ export async function preparePlane(source) {
 
   renderer.debug.checkShaderErrors = false;
   await renderer.compileAsync(scene, cam);
-  return (root, onOpen) => {
+  // compileAsync leaves out the shadow shaders. Draw once with the plane and a puff in view, or the first frame of the flight stops to make them.
+  puffs[0].s.visible = true; renderer.render(scene, cam); puffs[0].s.visible = false;
+  return (root) => {
   const [topHalf, lowHalf] = halves(root, source, yl, yr);
   const len = Math.hypot(W, yr - yl), angle = Math.atan2(yr - yl, W);
   const path = document.createElement("div"); path.className = "fl-path";
@@ -130,14 +135,14 @@ export async function preparePlane(source) {
     scene.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
     env.dispose(); renderer.dispose(); renderer.forceContextLoss();
   };
-  return new Promise((done) => {
+  return (onOpen) => new Promise((done) => {
     const fly = 1900, open = 1250, openAt = 1330; let t0 = 0, opened = false;
     const step = (now) => {
       t0 ||= now; const t = now - t0, k = lerp(-0.5, 1.75, clamp(t / fly, 0, 1));
       cut.style.transform = `scaleX(${clamp(k - 0.03, 0, 1)})`;
       const o = clamp((t - openAt) / open, 0, 1), e = o * o * (3 - 2 * o) * lerp(o, 1, o);
       if (o) {
-        if (!opened) { opened = true; onOpen(); }
+        if (!opened) { opened = true; root.classList.add("parting"); onOpen(); }
         cut.style.opacity = 0;
         topHalf.style.transform = `perspective(1400px) translate3d(${-e * W * 0.06}px, ${-e * H * 1.1}px, ${e * 160}px) rotateX(${e * 26}deg) rotate(${-e * 6}deg)`;
         lowHalf.style.transform = `perspective(1400px) translate3d(${e * W * 0.06}px, ${e * H * 1.1}px, ${e * 160}px) rotateX(${-e * 26}deg) rotate(${e * 5}deg)`;

@@ -28,6 +28,9 @@ async function card() {
 
 const details = { name: "Nouf Salar Dade Shah", role: "UI/UX & Creative Technologist", status: "Open to work", ...contact };
 
+/** How long the pulled cord swings back before the heavy loading starts, which would freeze it mid-swing. */
+const CORD_SWING = 600;
+
 type Options = {
   /** What the plane slices open; the page itself unless given. */
   source?: HTMLElement | null;
@@ -44,9 +47,10 @@ export async function takeOff(land: () => void, { source, cancelled }: Options =
   };
   try {
     // The Creative page must be ready before the plane lands on it.
-    const [{ playFlight }] = await Promise.all([loadFlight(), import("@/components/creative/CreativePortfolio")]);
+    const swing = new Promise((done) => setTimeout(done, source ? 0 : CORD_SWING));
+    const [{ playFlight }] = await Promise.all([loadFlight(), import("@/components/creative/CreativePortfolio"), swing]);
     if (cancelled?.()) return;
-    await playFlight({ commit, cancelled, source: source ?? undefined, shot: "/creative/flight/work.jpg", lid: "/creative/flight/lid.jpg", contact: details, card });
+    await playFlight({ commit, cancelled, source: source ?? undefined, early: !source, landed: () => !!document.querySelector("main .nb"), shot: "/creative/flight/work.jpg", lid: "/creative/flight/lid.jpg", contact: details, card });
   } catch (error) {
     console.error(error);
     document.querySelectorAll(".fl, .fl-boarding").forEach((el) => el.remove());

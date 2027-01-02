@@ -4,6 +4,8 @@
  *
  * playFlight({ commit, shot, lid, contact, card, source, landOn, cancelled })
  *   commit   switches the page underneath to Creative (called once the flight covers the screen)
+ *   early    switch while the still copy of the page covers it, before the plane moves; otherwise after the cut
+ *   landed   true once the new page is in the document (used with early)
  *   shot     picture shown on the laptop screen, 16:10
  *   lid      flat picture of the laptop lid, about 3:2
  *   contact  { name, role, status, email } printed on the card on the tray
@@ -48,7 +50,7 @@ export async function playFlight(options) {
   catch (e) { cleanups.forEach((f) => f()); flying = false; throw e; } // the caller switches the page
 }
 
-async function journey({ commit, shot, lid, contact, card, source = document.querySelector("main"), landOn = "home", cancelled }, cleanups) {
+async function journey({ commit, shot, lid, contact, card, source = document.querySelector("main"), landOn = "home", cancelled, early, landed }, cleanups) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); cleanups.push(() => el.removeEventListener(type, fn, opt)); };
 
@@ -221,9 +223,10 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
     const target = document.getElementById(landOn);
     window.scrollTo({ top: target ? target.getBoundingClientRect().top + scrollY : 0, behavior: "instant" });
   };
+  const reveal = () => { source.style.visibility = ""; };
   async function leave() {
     if (gone) return;
-    gone = true; busy = true;
+    gone = true; busy = true; reveal();
     document.documentElement.style.overflow = pageOverflow;
     land();
     await root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm ? 200 : 420, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
@@ -364,6 +367,19 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
     if (slow > 24 && quality > 0.8) { quality *= 0.8; slow = 0; relayout(); }
   };
 
+  const nextFrame = () => new Promise(requestAnimationFrame);
+  /** Resolves once the browser keeps up again (or after 1.5 seconds), having drawn the cabin a few times so it is warm. */
+  const settled = () => new Promise((done) => {
+    const end = performance.now() + 1500; let prev = performance.now(), drawn = 0, good = 0;
+    const tick = () => {
+      const now = performance.now();
+      good = now - prev < 50 ? good + 1 : 0; prev = now;
+      if (drawn++ < 4) { frame(now); good = 0; }
+      if (good > 4 || now > end) done(); else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+
   const pageOverflow = document.documentElement.style.overflow;
   // Everything compiles in the background, so the page stays alive until the plane is ready.
   laptop.glow.updateMatrixWorld(); camera.updateMatrixWorld();
@@ -371,15 +387,26 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
   const made = await Promise.allSettled([calm ? null : preparePlane(source), renderer.compileAsync(scene, camera), sky.ready()]);
   const failed = made.find((x) => x.status === "rejected");
   if (failed) throw failed.reason;
-  const fly = made[0].value;
+  const cover = made[0].value;
   if (cancelled?.()) { cleanups.forEach((f) => f()); note.remove(); flying = false; return; }
+  await nextFrame(); // the page's own canvases have just drawn, so they can be copied
   document.body.append(root);
+  const fly = cover?.(root);
+  root.classList.toggle("cutting", !!fly);
   frame(performance.now());
+  document.documentElement.style.overflow = "hidden";
+  // Building the Creative page takes a second or more, so it happens here, where nothing is moving yet.
+  // It is painted once, as the first time is the slow one, then hidden until the flight leaves so the plane has the graphics card to itself.
+  if (early) {
+    commit();
+    for (let i = 0; i < 180 && landed && !landed(); i++) await nextFrame();
+    for (let i = 0; i < 3; i++) await nextFrame();
+    source.style.visibility = "hidden"; cleanups.push(reveal);
+  }
+  await settled();
   note.remove();
   const run = () => { arriving = true; before = performance.now(); renderer.setAnimationLoop(() => { const now = performance.now(); watch(now); frame(now); }); };
-  const cutting = calm ? run() : fly(root, run);
-  document.documentElement.style.overflow = "hidden";
-  if (cutting) { root.classList.add("cutting"); await cutting; root.classList.remove("cutting"); }
-  commit();
+  if (fly) { await fly(run); root.classList.remove("cutting"); } else run();
+  if (!early) commit();
   scroller.focus({ preventScroll: true });
 }
