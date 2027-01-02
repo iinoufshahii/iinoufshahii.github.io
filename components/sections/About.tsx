@@ -3,6 +3,7 @@
  * About section (#about): bento grid with the intro, the turntable character, education,
  * work experience, quick facts and a pointer to Creative mode.
  */
+import { contact } from "@/lib/contact";
 import { motion } from "motion/react";
 import { ArrowUpRight, MapPin, Languages, Zap } from "lucide-react";
 import { Prism } from "@/components/react-bits";
@@ -118,7 +119,7 @@ export default function About() {
           <Tile delay={0.15} className="md:col-span-2">
             <div className="flex items-center justify-between">
               <p className={label}>&gt; work_experience</p>
-              <a href="/nouf-shah-cv.pdf" target="_blank" rel="noreferrer" className="dev-mono inline-flex items-center gap-1 text-xs text-slate-300 hover:text-sky-300">
+              <a href={contact.cv} target="_blank" rel="noreferrer" className="dev-mono inline-flex items-center gap-1 text-xs text-slate-300 hover:text-sky-300">
                 resume <ArrowUpRight size={13} />
               </a>
             </div>

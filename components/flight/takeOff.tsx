@@ -3,7 +3,7 @@
  * If the flight can't load or fails, the page simply switches.
  */
 import { createRoot } from "react-dom/client";
-import { contact } from "@/lib/creative";
+import { contact } from "@/lib/contact";
 
 /** Set once someone has flown in this tab, so a reload goes straight to the page. Also read in app/layout.tsx. */
 export const FLOWN_KEY = "nouf:flight-seen";

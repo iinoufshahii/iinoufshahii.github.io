@@ -100,10 +100,3 @@ export const timeline: Role[] = [
     summary: "UI prototypes, web pages, video and social content across many brands.",
   },
 ];
-
-export const contact = {
-  email: "Noufshah.cs@gmail.com",
-  linkedin: "https://linkedin.com/in/noufshah",
-  github: "https://github.com/iinoufshahii",
-  cv: "/nouf-shah-cv.pdf",
-};

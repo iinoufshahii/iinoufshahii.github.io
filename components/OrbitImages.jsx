@@ -823,7 +823,7 @@ export default function OrbitImages({
           aria-label={interactive ? item.alt : undefined}
         >
           <div className="orbit-item-inner">
-            <img src={item.src} alt={item.alt} draggable={false} decoding="async" className="orbit-image" />
+            <img src={item.src} alt={item.alt} draggable={false} loading="lazy" decoding="async" className="orbit-image" />
           </div>
         </div>
       ))}
