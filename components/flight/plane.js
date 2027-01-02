@@ -65,22 +65,37 @@ function airliner() {
   return g;
 }
 
-/** Two copies of the page as it looks now, each clipped to one side of the cut. WebGL canvases only copy in the frame they were drawn. */
+/** A still copy of what the window shows of the page when it is scrolled to `top`. WebGL canvases only copy in the frame they were drawn. */
+export function picture(source, top = scrollY) {
+  const box = source.getBoundingClientRect(), view = document.createElement("div"), { fontFamily, color, lineHeight } = getComputedStyle(source);
+  Object.assign(view.style, { position: "absolute", inset: 0, overflow: "hidden", transform: "translateZ(0)", // so the copy's fixed parts stay where they were
+    fontFamily, color, lineHeight, background: getComputedStyle(document.body).backgroundColor });
+  const copy = source.cloneNode(true), originals = source.querySelectorAll("canvas");
+  Object.assign(copy.style, { position: "absolute", left: box.left + "px", top: box.top + scrollY - top + "px", width: box.width + "px", margin: 0, visibility: "" });
+  copy.querySelectorAll("canvas").forEach((c, i) => { try { c.getContext("2d").drawImage(originals[i], 0, 0); } catch {} });
+  view.append(copy);
+  return view;
+}
+
+/** Drops the parts of a copied page that lie below `bottom`, where nobody sees them: they are most of it. */
+export function trim(original, copy, bottom) {
+  const kids = [...copy.children];
+  [...original.children].forEach((o, i) => {
+    const box = o.getBoundingClientRect();
+    if (box.height && box.top > bottom) kids[i].remove(); else if (box.bottom > bottom + innerHeight / 2) trim(o, kids[i], bottom);
+  });
+  copy.querySelectorAll("iframe, video").forEach((v) => v.removeAttribute("src"));
+}
+
+/** Two copies of the page as it looks now, each clipped to one side of the cut. */
 function halves(root, source, yl, yr) {
-  const box = source.getBoundingClientRect(), originals = source.querySelectorAll("canvas");
   return [-1, 1].map((side) => {
     const half = document.createElement("div");
     half.className = "fl-half"; half.inert = true;
     const poly = (gap) => side < 0 ? `polygon(0 0,100% 0,100% ${yr + gap}px,0 ${yl + gap}px)` : `polygon(0 ${yl - gap}px,100% ${yr - gap}px,100% 100%,0 100%)`;
     const edge = document.createElement("div"); edge.className = "edge"; edge.style.clipPath = poly(5);
-    const view = document.createElement("div"); view.style.clipPath = poly(1); // a hair of overlap, so no line shows before the cut
-    view.style.transform = "translateZ(0)"; // so the copy's fixed parts stay where they were
-    const { fontFamily, color, lineHeight } = getComputedStyle(source);
-    Object.assign(view.style, { fontFamily, color, lineHeight, background: getComputedStyle(document.body).backgroundColor });
-    const copy = source.cloneNode(true);
-    Object.assign(copy.style, { position: "absolute", left: box.left + "px", top: box.top + "px", width: box.width + "px", margin: 0 });
-    copy.querySelectorAll("canvas").forEach((c, i) => { try { c.getContext("2d").drawImage(originals[i], 0, 0); } catch {} });
-    view.append(copy); half.append(edge, view); root.append(half);
+    const view = picture(source); view.style.clipPath = poly(1); // a hair of overlap, so no line shows before the cut
+    half.append(edge, view); root.append(half);
     return half;
   });
 }

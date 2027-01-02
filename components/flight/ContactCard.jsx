@@ -20,7 +20,7 @@ const roseGold = {
 /** The metal contact card on the tray, held up. ReflectiveCard draws the metal; this is what is printed on it. */
 export default function ContactCard({ name, role, status, email, linkedin, github }) {
   return (
-    <ReflectiveCard width="100%" height="100%" theme="light" tint="#e6a592" statusColor="#17663a" style={roseGold} radius={22} roughness={0.28} warp={0.5} glare={0.8} tiltStrength={9}>
+    <ReflectiveCard width="100%" height="100%" theme="light" tint="#e6a592" statusColor="#17663a" style={roseGold} radius={22} roughness={0.28} warp={0.5} glare={0.8} tiltStrength={4} intro={false}>
       <div className="reflective-card__header">
         <span className="reflective-card__badge">
           <HugeiconsIcon icon={Mail01Icon} size={16} strokeWidth={1.8} />

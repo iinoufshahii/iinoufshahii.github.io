@@ -116,7 +116,7 @@ export function slab(w, h, d, r, b = 0.012, curve = 10) {
 }
 
 /** The soft squared-off oval of an aircraft window. */
-export function oval(w, h, n = 72, k = 3.1) {
+export function oval(w, h, n = 144, k = 3.1) {
   return Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
     return new THREE.Vector2((w / 2) * Math.sign(c) * Math.pow(Math.abs(c), 2 / k), (h / 2) * Math.sign(s) * Math.pow(Math.abs(s), 2 / k));
@@ -162,4 +162,30 @@ export function contact(w, d, strength = 0.55, blur = 0.16) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry((w + blur) * 1.42, (d + blur) * 1.42), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: strength, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; m.position.y = 0.002;
   return m;
+}
+
+/**
+ * Makes the soft reflections (an environment map) out of a small scene. Its blur shader is slow to compile, more than
+ * a second on some computers, so that starts right away in the background: wait for `ready` before the first one.
+ */
+export function envMaker(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  let blank = null, ready = Promise.resolve();
+  if (pmrem._setSize && pmrem._allocateTargets) { // private to three.js; if they ever go, the first map just takes longer
+    pmrem._setSize(256); blank = pmrem._allocateTargets();
+    const old = renderer.getRenderTarget(); renderer.setRenderTarget(blank);
+    ready = renderer.compileAsync(new THREE.Mesh(pmrem._lodPlanes[0], pmrem._blurMaterial), new THREE.OrthographicCamera());
+    renderer.setRenderTarget(old);
+  }
+  return { pmrem, blank, ready, dispose() { blank?.dispose(); pmrem.dispose(); } };
+}
+
+/** The CSS transform that lays a page element, `w` by `h` pixels with its corner at `left`, `top`, exactly over a flat rectangle in the 3D scene. */
+const inv = new THREE.Matrix4(), flat = new THREE.Matrix4(), view = new THREE.Matrix4();
+export function overlay(camera, object, toObject, left, top) {
+  const W = innerWidth, H = innerHeight;
+  view.set(W / 2, 0, 0, W / 2 - left, 0, -H / 2, 0, H / 2 - top, 0, 0, 1, 0, 0, 0, 0, 1);
+  flat.copy(view).multiply(camera.projectionMatrix).multiply(inv.copy(camera.matrixWorld).invert()).multiply(object.matrixWorld).multiply(toObject);
+  const k = 1 / flat.elements[15];
+  return `matrix3d(${flat.elements.map((n) => (n * k).toFixed(9)).join(",")})`;
 }

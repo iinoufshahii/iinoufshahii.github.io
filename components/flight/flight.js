@@ -18,24 +18,28 @@
  */
 import * as THREE from "three";
 import "./flight.css";
-import { V, HAND, GOTHIC, SANS, POSTER, clamp, lerp, smoothstep, surfaces, dropSurfaces } from "./kit.js";
+import { V, HAND, GOTHIC, SANS, POSTER, clamp, lerp, smoothstep, surfaces, dropSurfaces, overlay } from "./kit.js";
 import { buildSky } from "./sky.js";
-import { buildCabin, buildWing, WIN, TABLE } from "./cabin.js";
-import { buildLaptop, buildNotebook, buildCoffee, buildCard, CARD } from "./props.js";
+import { buildCabin, buildWing, viewsOut, WIN, TABLE } from "./cabin.js";
+import { buildLaptop, buildNotebook, buildCoffee, buildCard, shine, CARD } from "./props.js";
 import { buildLight, HOURS } from "./light.js";
-import { preparePlane } from "./plane.js";
+import { preparePlane, picture, trim } from "./plane.js";
 
-// TODO(human): draft wording, taken from your site. Make this list yours (5 to 7 short lines fit the page).
+/** Written by hand on the notebook page: what it is, then what you get. Six fit; keep each line short. */
 export const SERVICES = [
-  "UI/UX design + Figma prototypes",
-  "Websites, designed & built",
-  "Mobile app design & front-end",
-  "Brand & social content",
-  "Video editing",
-  "Decks & presentations",
-  "Custom GPTs & AI automations",
+  ["Websites", "designed, built and put online"],
+  ["Portfolio sites", "your best work, on one sharp page"],
+  ["UI designs & prototypes", "Figma screens you can click through"],
+  ["WhatsApp automations", "instant replies, bookings, reminders"],
+  ["AI automations", "chatbots and tools that save you time"],
+  ["3D content", "scenes and motion for sites and reels"],
 ];
 
+/** How many pixels of sky to draw in each frame. */
+const SKY_PIXELS = 300000;
+
+/** Quick to answer, slow to settle. */
+const glide = (t) => { const k = 1 - Math.pow(1 - t, 2.2); return k * k * (3 - 2 * k); };
 const inOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 /* ---------- the flight ---------- */
@@ -93,17 +97,21 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
   renderer.debug.checkShaderErrors = false;
   // Built one piece at a time, so the page never freezes for long.
   const piece = async (make) => { const made = make(); await new Promise((r) => setTimeout(r)); return made; };
-  await piece(surfaces);
-  const sky = await piece(() => buildSky(renderer)), wing = await piece(buildWing), cabin = await piece(buildCabin);
-  const laptop = await piece(() => buildLaptop(shot, lid)), notebook = await piece(() => buildNotebook(SERVICES)), coffee = await piece(buildCoffee), slip = await piece(() => buildCard(contact));
-  scene.add(sky.back, wing, cabin, laptop.group, notebook.group, coffee.group, slip.group);
+  // Shaders compile in the background while the cabin is built, the slow ones first.
+  const sky = buildSky(renderer), skyReady = sky.compile(), coffee = await piece(buildCoffee);
   const light = await piece(() => buildLight(renderer, scene, sky, coffee));
+  const planeReady = calm ? null : preparePlane(source); planeReady?.catch(() => {}); // a failure is dealt with below
+  await piece(surfaces);
+  const wing = await piece(buildWing), cabin = await piece(buildCabin);
+  const laptop = await piece(() => buildLaptop(shot, lid)), notebook = await piece(() => buildNotebook(SERVICES)), slip = await piece(() => buildCard(contact));
+  slip.metal.envMap = light.instead;
+  scene.add(sky.back, wing, cabin.side, cabin.table, laptop.group, notebook.group, coffee.group, slip.group);
   const AJAR = 0.16; let open3d = 1.9, tall = false;
   laptop.lid.rotation.x = -AJAR;
 
   // Camera stops. Phones hold the table further away and stack the objects in two rows.
   const stops = { pos: null, look: null };
-  let quality = 1; // drops on slow devices
+  let quality = 1, skyQuality = 1; // drop on slow devices, the sky first
   let picked = 0; // 1 while the open notebook is held up, clear of the laptop
   const pickUp = (k) => { picked = k; notebook.group.userData.y = TABLE + (tall ? 0.34 : 0) * k; };
   const layout = () => {
@@ -112,8 +120,6 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
     const dpr = Math.min(devicePixelRatio, 2) * quality;
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
     camera.aspect = aspect; camera.fov = lerp(45, 56, k); camera.updateProjectionMatrix();
-    const s = Math.min(1, 640 / Math.max(w, h)) * quality;
-    sky.size(w * s, h * s);
     const T = TABLE;
     laptop.group.position.set(tall ? 0 : 0.05, T, tall ? -2.42 : -2.0);
     notebook.group.position.set(tall ? -0.62 : -1.62, T, tall ? -1.12 : -1.8);
@@ -126,13 +132,17 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
     const end = V(0, lerp(1.25, 2.2, k), lerp(0.8, 1.1, k));
     stops.pos = new THREE.CatmullRomCurve3([start, V(0.5, 0.95, 0.9), end]);
     stops.look = new THREE.CatmullRomCurve3([V(-4.2, WIN.y, WIN.z), V(-2.3, -0.55, -2.8), V(0, -1.6, lerp(-2.08, -1.85, k))]);
+    // The sky is as sharp as the screen, up to a number of pixels the device can keep up with.
+    camera.position.copy(start); camera.lookAt(stops.look.points[0]); camera.updateMatrixWorld();
+    const seen = viewsOut(camera).reduce((sum, [l, b, r, t]) => sum + (r - l) * (t - b), 0) * w * h;
+    const s = Math.min(dpr, Math.sqrt((SKY_PIXELS * skyQuality) / seen)); sky.size(w * s, h * s);
   };
   layout();
-  const relayout = () => { layout(); if (reading === "notebook") { facePage(); notebook.cover.rotation.x = -flip(); } };
+  const relayout = () => { layout(); if (reading === "notebook") { facePage(); notebook.cover.rotation.x = -flip(); } if (held) measure(); };
   on(window, "resize", relayout);
 
   /* state */
-  let scroll = 0, p = 0, hover = null, busy = false, reading = false, gone = false;
+  let scroll = 0, p = 0, hover = null, busy = false, reading = false, gone = false, ready = false, rest = null;
   const focus = { k: 0, pos: V(), quat: new THREE.Quaternion() };
   const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
   const tweens = new Set();
@@ -144,7 +154,7 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
     mesh.updateWorldMatrix(true, false);
     const s = mesh.getWorldScale(V()).x, tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const dh = (h * s) / 2 / tan, dw = (w * s) / 2 / (tan * camera.aspect);
-    const d = mode === "cover" ? Math.min(dh, dw) * 0.985 : Math.max(dh * 1.3, dw * 1.1);
+    const d = mode === "cover" ? Math.min(dh, dw) : Math.max(dh * 1.3, dw * 1.1);
     mesh.getWorldQuaternion(focus.quat);
     focus.pos.copy(mesh.getWorldPosition(V())).addScaledVector(V(0, 0, 1).applyQuaternion(focus.quat), d);
     // Leave room under the page for the close button.
@@ -165,12 +175,12 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
 
   const flip = () => (tall ? 1.6 : 2.15); // on phones the laptop sits right behind the cover
 
-  let writing = 0; // goes up when the notebook closes, which stops the pen
+  let readied = false, writing = 0; // goes up when the notebook closes, which stops the pen
   async function openNotebook() {
     if (!atTable()) return;
     busy = true; hold(true); setHover(null);
     pickUp(1); facePage(); pickUp(0); // aim at where the page will be
-    live.textContent = "Services I offer: " + SERVICES.join(", ") + ".";
+    live.textContent = "Services I offer: " + SERVICES.map(([name, detail]) => `${name}: ${detail}`).join("; ") + ".";
     tween(900, (t) => { notebook.cover.rotation.x = -inOut(t) * flip(); pickUp(inOut(t)); });
     await tween(1150, (t) => (focus.k = inOut(t)));
     reading = "notebook"; busy = false; show(skip, false); show(closeBtn, true); focusSoon(closeBtn);
@@ -186,51 +196,79 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
     reading = false; busy = false; hold(false); live.textContent = "";
     focusSoon(tags.notebook);
   }
-  // The card rises until it is the size of the live one on screen, which then takes its place.
-  let mounted = null, held = 0;
-  const heldPos = V(), heldQuat = new THREE.Quaternion(), flatten = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2);
-  const cardWidth = () => holder.firstElementChild.offsetWidth;
+  // The card on the tray and the live one are laid exactly over each other the whole way up, so one melts into the other without a jump.
+  let mounted = null, held = 0, box = null;
+  const inner = holder.firstElementChild;
+  const heldPos = V(), heldQuat = new THREE.Quaternion(), flatten = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2), onSlip = new THREE.Matrix4();
+  const measure = () => {
+    const w = inner.offsetWidth, h = inner.offsetHeight; box = { left: inner.offsetLeft, top: inner.offsetTop, w, h };
+    onSlip.set(CARD.w / w, 0, 0, -CARD.w / 2, 0, 0, 0.001, 0.0235, 0, CARD.d / h, 0, -CARD.d / 2, 0, 0, 0, 1);
+  };
+  const placeCard = () => {
+    const s = slip.group.userData.s, tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), away = (CARD.w * innerHeight) / (2 * tan * box.w);
+    const off = ((box.top + box.h / 2) / innerHeight - 0.5) * 2 * tan * away;
+    heldPos.set(0, -off, -away - 0.0235).applyQuaternion(camera.quaternion).add(camera.position); heldQuat.copy(camera.quaternion).multiply(flatten);
+    slip.group.position.lerpVectors(slip.group.userData.home, heldPos, held); slip.group.quaternion.identity().slerp(heldQuat, held); slip.group.scale.setScalar(lerp(s, 1, held));
+    slip.shade.visible = held < 0.02; slip.group.userData.up = held > 0;
+    const live = mounted ? smoothstep(held, 0.08, 0.5) : 0;
+    slip.group.visible = live < 1; inner.style.opacity = live;
+    if (held === 1) inner.style.transform = ""; else if (mounted) { slip.group.updateMatrixWorld(); camera.updateMatrixWorld(); inner.style.transform = overlay(camera, slip.group, onSlip, box.left, box.top); }
+  };
+  const mountCard = async () => { const mount = await loading; if (!gone && !mounted && mount) mounted = mount(inner); };
   async function openCard() {
     if (!atTable()) return;
-    busy = true; hold(true); setHover(null); show(skip, false);
-    const mount = await loading;
-    await tween(750, (t) => (held = inOut(t)));
-    if (mount) { mounted ??= mount(holder.firstElementChild); show(holder, true); }
-    reading = "card"; busy = false; show(closeBtn, true); focusSoon(holder.firstElementChild); // the first Tab then reaches the email
-    await tween(260, () => {}); if (reading === "card" && !busy) slip.group.visible = !mount;
+    busy = true; hold(true); setHover(null); show(skip, false); measure(); await mountCard(); inner.style.opacity = 0; show(holder, true);
+    await tween(780, (t) => (held = glide(t)));
+    reading = "card"; busy = false; show(closeBtn, true); focusSoon(inner); // the first Tab then reaches the email
   }
   async function closeCard() {
     if (reading !== "card" || busy) return;
-    busy = true; slip.group.visible = true; show(holder, false); show(closeBtn, false); show(skip, true);
-    await tween(700, (t) => (held = 1 - inOut(t)));
+    busy = true; show(holder, false); show(closeBtn, false); show(skip, true);
+    await tween(620, (t) => (held = 1 - glide(t)));
     reading = false; busy = false; hold(false); focusSoon(tags.card);
   }
   const close = () => (reading === "card" ? closeCard() : closeNotebook());
 
+  // The laptop shows the real page: a still copy laid over its screen, which grows until it is the page.
+  let page = null, opening = false; const onScreen = new THREE.Matrix4(), SCREEN = [1.9, 1.1875];
+  const makePage = () => {
+    const arrival = document.querySelector("main"), sheet = arrival?.querySelector(".nb"); // the Creative page
+    if (page || gone || !sheet) return;
+    const k = Math.min(SCREEN[0] / innerWidth, SCREEN[1] / innerHeight), w = SCREEN[0] / k, h = SCREEN[1] / k; // all of the page fits; the rest of the screen takes its colour
+    const el = document.createElement("div"); el.className = "fl-page"; el.inert = true;
+    Object.assign(el.style, { width: w + "px", height: h + "px", background: getComputedStyle(sheet).backgroundColor });
+    const still = picture(arrival, scrollTop()); trim(arrival, still.firstElementChild, scrollTop() - scrollY + innerHeight); still.querySelector("[aria-hidden].fixed.select-none")?.remove(); Object.assign(still.style, { transform: "none", contain: "strict", inset: "auto", left: (w - innerWidth) / 2 + "px", top: (h - innerHeight) / 2 + "px", width: innerWidth + "px", height: innerHeight + "px" });
+    el.append(still); root.insertBefore(el, scroller);
+    onScreen.set(SCREEN[0] / w, 0, 0, -SCREEN[0] / 2, 0, -SCREEN[1] / h, 0, SCREEN[1] / 2, 0, 0, 0.001, 0, 0, 0, 0, 1);
+    page = el; placePage(); // painted now, all but invisible, so the zoom only has to move it
+  };
+  const placePage = () => { laptop.screen.updateWorldMatrix(true, false); camera.updateMatrixWorld(); page.style.transform = overlay(camera, laptop.screen, onScreen, 0, 0); };
   async function openLaptop() {
     if (!atTable()) return;
     busy = true; hold(true); setHover(null); show(skip, false);
-    const from = laptop.lid.rotation.x;
-    const lit = new THREE.Color(0xffffff), dark = new THREE.Color(0x000000);
-    await tween(850, (t) => { laptop.lid.rotation.x = lerp(from, -open3d, inOut(t)); const on = smoothstep(t, 0.45, 0.9); laptop.screen.material.color.lerpColors(dark, lit, on); laptop.glow.intensity = on * 0.9; });
-    faceOn(laptop.screen, 1.9, 1.1875, "cover");
-    land();
-    await tween(1250, (t) => (focus.k = inOut(t)));
+    makePage(); opening = true; reveal(); document.documentElement.style.overflow = pageOverflow; land(); // wakes the page up now, behind the cabin, so nothing stops at the end
+    await nextFrame(); await nextFrame();
+    const from = laptop.lid.rotation.x, lit = new THREE.Color(0xffffff), dark = new THREE.Color(0x000000);
+    laptop.lid.rotation.x = -open3d; faceOn(laptop.screen, ...SCREEN, "cover"); laptop.lid.rotation.x = from;
+    const lid = tween(900, (t) => { laptop.lid.rotation.x = lerp(from, -open3d, inOut(t)); const on = smoothstep(t, 0.4, 0.8); laptop.screen.material.color.lerpColors(dark, lit, on); laptop.glow.intensity = on * 0.9; if (page) page.style.opacity = Math.max(0.002, on); });
+    await tween(520, () => {});
+    await Promise.all([lid, tween(1300, (t) => (focus.k = glide(t)))]);
     leave();
   }
 
+  const scrollTop = () => { const target = document.getElementById(landOn); return target ? target.getBoundingClientRect().top + scrollY : 0; };
   const land = () => {
-    const target = document.getElementById(landOn);
-    window.scrollTo({ top: target ? target.getBoundingClientRect().top + scrollY : 0, behavior: "instant" });
+    window.scrollTo({ top: scrollTop(), behavior: "instant" });
   };
   const reveal = () => { source.style.visibility = ""; };
   async function leave() {
     if (gone) return;
-    gone = true; busy = true; reveal();
-    document.documentElement.style.overflow = pageOverflow;
-    land();
+    const there = busy; // the laptop has already landed on the page
+    gone = true; busy = true;
+    if (!there) { reveal(); document.documentElement.style.overflow = pageOverflow; land(); }
     await root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm ? 200 : 420, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
-    renderer.setAnimationLoop(null);
+    renderer.setAnimationLoop(null); root.remove();
+    await rest; await new Promise((r) => setTimeout(r, 400)); // tidy up once the page has settled
     if (mounted) { const gl = holder.querySelector("canvas")?.getContext("webgl2"); mounted(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); }
     scene.traverse((o) => {
       o.geometry?.dispose();
@@ -238,7 +276,7 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
     });
     sky.dispose(); light.dispose(); dropSurfaces();
     cleanups.forEach((f) => f());
-    root.remove(); flying = false;
+    flying = false;
   }
 
   /* pointing at things on the table */
@@ -287,7 +325,7 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
   const basePos = V(), baseQuat = new THREE.Quaternion(), m = new THREE.Matrix4(), up = V(0, 1, 0), look = V();
   let before = performance.now(), clock = 0;
   const lift = { notebook: 0, laptop: 0, card: 0 };
-  let settle = calm ? 0 : 1, arriving = false, slow = 0, count = 0;
+  let settle = calm ? 0 : 1, arriving = false, sway = 1, slow = 0, count = 0;
 
   function frame(now) {
     const dt = Math.min(0.05, Math.max(0, now - before) / 1000); before = now;
@@ -296,12 +334,14 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
       w.t = Math.min(1, w.t + (dt * 1000) / w.ms); w.fn(w.t);
       if (w.t === 1) { tweens.delete(w); w.done(); }
     }
-    p = calm ? scroll : p + (scroll - p) * (1 - Math.exp(-dt * 6));
-    if (Math.abs(scroll - p) < 0.0005) p = scroll;
+    const to = ready ? scroll : Math.min(scroll, 0.3); // the table may still be on its way
+    p = calm ? to : p + (to - p) * (1 - Math.exp(-dt * 6));
+    if (Math.abs(to - p) < 0.0005) p = to;
     mouse.sx += (mouse.x - mouse.sx) * (1 - Math.exp(-dt * 4)); mouse.sy += (mouse.y - mouse.sy) * (1 - Math.exp(-dt * 4));
 
     const e = p * p * (3 - 2 * p);
     stops.pos.getPoint(e, basePos); stops.look.getPoint(e, look);
+    sway += ((busy || reading ? 0 : 1) - sway) * (1 - Math.exp(-dt * 7)); // hold still while something is picked up
     if (!calm) {
       // Breathing, a little turbulence, and drifting forward as the page falls away.
       const bump = Math.pow(Math.max(0, Math.sin(clock * 0.31) * Math.sin(clock * 0.173 + 1)), 3);
@@ -309,8 +349,8 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
       coffee.shake.value = 0.5 + bump * 3.5;
       if (arriving) settle = Math.max(0, settle - dt / 2.6);
       basePos.x += (1 - Math.cos(settle * Math.PI)) * 0.45;
-      basePos.y += Math.sin(clock * 0.9) * 0.01 + shiver;
-      look.y += Math.sin(clock * 0.9 + 0.6) * 0.01 + shiver * 1.6 - mouse.sy * 0.07;
+      basePos.y += (Math.sin(clock * 0.9) * 0.01 + shiver) * sway;
+      look.y += (Math.sin(clock * 0.9 + 0.6) * 0.01 + shiver * 1.6) * sway - mouse.sy * 0.07;
       if (e < 0.5) look.z -= mouse.sx * 0.1; else look.x += mouse.sx * 0.1;
     }
     baseQuat.setFromRotationMatrix(m.lookAt(basePos, look, up));
@@ -332,13 +372,7 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
     // The streaks on the card slide by themselves, and with the pointer.
     slip.metal.envMapIntensity = 0.25 + 1.2 * light.room;
     slip.metal.envMapRotation.y = (calm ? 0 : Math.sin(clock * 0.45) * 0.22) + mouse.sx * 0.35;
-    if (held || slip.group.userData.up) {
-      const s = slip.group.userData.s, away = (CARD.w * innerHeight) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * cardWidth());
-      const down = holder.firstElementChild.getBoundingClientRect(), off = ((down.top + down.height / 2) / innerHeight - 0.5) * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * away;
-      heldPos.set(0, -off, -away).applyQuaternion(camera.quaternion).add(camera.position); heldQuat.copy(camera.quaternion).multiply(flatten);
-      slip.group.position.lerpVectors(slip.group.userData.home, heldPos, held); slip.group.quaternion.identity().slerp(heldQuat, held); slip.group.scale.setScalar(lerp(s, 1, held));
-      slip.shade.visible = held < 0.02; slip.group.userData.up = held > 0;
-    } else slip.group.scale.setScalar(slip.group.userData.s);
+    if (held || slip.group.userData.up) placeCard(); else slip.group.scale.setScalar(slip.group.userData.s);
     if (!busy) laptop.lid.rotation.x = -(AJAR + lift.laptop * 0.2);
 
     root.classList.toggle("busy", busy || reading);
@@ -354,9 +388,11 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
       }
     }
     camera.updateMatrixWorld();
-    if (focus.k < 0.98 && (p < 0.55 || count % 3 === 0)) sky.draw(renderer, camera);
+    if (focus.k < 0.98 && (p < 0.55 || count % 3 === 0)) { const views = viewsOut(camera); if (views.length) sky.draw(camera, views, light.moving); }
     count++;
     renderer.render(scene, camera);
+    if (page && opening) placePage();
+    if (!readied && atTable()) { readied = true; setTimeout(makePage, 300); }
   }
 
   // If frames keep taking too long, draw fewer pixels.
@@ -364,7 +400,7 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
   const watch = (now) => {
     const ms = now - last; last = now;
     slow = ms > 26 && ms < 400 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow > 24 && quality > 0.8) { quality *= 0.8; slow = 0; relayout(); }
+    if (slow > 24 && quality > 0.8) { if (skyQuality > 0.4) skyQuality *= 0.6; else quality *= 0.8; slow = 0; relayout(); }
   };
 
   const nextFrame = () => new Promise(requestAnimationFrame);
@@ -374,8 +410,8 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
     const tick = () => {
       const now = performance.now();
       good = now - prev < 50 ? good + 1 : 0; prev = now;
-      if (drawn++ < 4) { frame(now); good = 0; }
-      if (good > 4 || now > end) done(); else requestAnimationFrame(tick);
+      if (drawn++ < 3) { frame(now); good = 0; }
+      if (good > 2 || now > end) done(); else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
@@ -383,12 +419,23 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
   const pageOverflow = document.documentElement.style.overflow;
   // Everything compiles in the background, so the page stays alive until the plane is ready.
   laptop.glow.updateMatrixWorld(); camera.updateMatrixWorld();
+  // Only what the first view shows has to be ready. The table side compiles on, hidden, while the plane crosses the page.
+  const later = [cabin.table, notebook.group, coffee.group, slip.group, ...laptop.group.children.filter((o) => !o.isLight)]; // lights stay: they are part of every shader
+  const compile = (things) => renderer.compileAsync({ traverse: (f) => things.forEach((o) => o.traverse(f)), traverseVisible() {} }, camera, scene);
+  for (const o of later) o.visible = false;
+  const first = compile([sky.back, wing, cabin.side]), table = compile(later);
+  rest = table.then(async () => {
+    while (!arriving && !gone) await nextFrame();
+    for (const o of later) { if (gone) return; o.visible = true; await nextFrame(); await nextFrame(); } // one at a time, so no frame has to take them all in
+    ready = true;
+  }).catch(() => (ready = true));
   // Wait for all of it even if one part fails: the renderer can't be put away while it is still compiling.
-  const made = await Promise.allSettled([calm ? null : preparePlane(source), renderer.compileAsync(scene, camera), sky.ready()]);
+  const made = await Promise.allSettled([planeReady, first, skyReady, light.ready]);
   const failed = made.find((x) => x.status === "rejected");
-  if (failed) throw failed.reason;
+  if (failed) { gone = true; await table.catch(() => {}); throw failed.reason; }
   const cover = made[0].value;
-  if (cancelled?.()) { cleanups.forEach((f) => f()); note.remove(); flying = false; return; }
+  light.bake(); light.reflect(slip.metal, shine());
+  if (cancelled?.()) { gone = true; await table.catch(() => {}); cleanups.forEach((f) => f()); note.remove(); flying = false; return; }
   await nextFrame(); // the page's own canvases have just drawn, so they can be copied
   document.body.append(root);
   const fly = cover?.(root);
@@ -403,6 +450,7 @@ async function journey({ commit, shot, lid, contact, card, source = document.que
     for (let i = 0; i < 3; i++) await nextFrame();
     source.style.visibility = "hidden"; cleanups.push(reveal);
   }
+  await mountCard();
   await settled();
   note.remove();
   const run = () => { arriving = true; before = performance.now(); renderer.setAnimationLoop(() => { const now = performance.now(); watch(now); frame(now); }); };

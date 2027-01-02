@@ -82,9 +82,10 @@ export function buildLaptop(shot, lidPhoto) {
   return { group: g, lid, screen, glow };
 }
 
+const LINE = 78; // each service takes two lines: what it is, then what you get
 function drawServices(c, w, h, t, services) {
   c.fillStyle = "#f7f2e4"; c.fillRect(0, 0, w, h);
-  c.fillStyle = "rgba(110,150,190,.5)"; for (let y = 250; y < h - 20; y += 118) c.fillRect(0, y, w, 2.5);
+  c.fillStyle = "rgba(110,150,190,.5)"; for (let y = 250; y < h - 20; y += LINE) c.fillRect(0, y, w, 2.5);
   c.fillStyle = "rgba(214,90,96,.6)"; c.fillRect(104, 0, 2.5, h);
   const hand = (text, x, y, size, ink, from, len) => {
     const k = clamp((t - from) / len, 0, 1); if (!k) return;
@@ -96,10 +97,11 @@ function drawServices(c, w, h, t, services) {
   hand("Services I offer", 132, 176, 142, "#b01d27", 0, 0.14);
   if (t > 0.14) { c.strokeStyle = "#b01d27"; c.lineWidth = 6; c.lineCap = "round"; c.beginPath(); c.moveTo(136, 206); c.bezierCurveTo(300, 190, 480, 220, 136 + 520 * clamp((t - 0.14) / 0.05, 0.3, 1), 200); c.stroke(); }
   const step = 0.8 / services.length;
-  services.forEach((s, i) => {
-    const from = 0.19 + i * step, y = 250 + 118 * (i + 1) - 14;
+  services.forEach(([name, detail], i) => {
+    const from = 0.19 + i * step, y = 250 + LINE * (i * 2 + 1) - 10;
     if (t > from) { c.strokeStyle = "#16244f"; c.lineWidth = 5; c.lineCap = "round"; c.beginPath(); c.moveTo(42, y - 26); c.lineTo(78, y - 29 + (i % 3) * 2); c.moveTo(64, y - 42); c.lineTo(80, y - 28); c.lineTo(63, y - 14); c.stroke(); }
-    hand(s, 128, y, 86, "#16244f", from, step * 0.95);
+    hand(name, 128, y, 84, "#16244f", from, step * 0.45);
+    hand(detail, 132, y + LINE - 4, 60, "#3b4a78", from + step * 0.45, step * 0.5);
   });
 }
 
@@ -195,7 +197,7 @@ export function buildCoffee() {
 /** The metal contact card as it lies on the tray. Picked up, it becomes the live ReflectiveCard. */
 export const CARD = { w: 0.86, d: 0.56 };
 /** What the card mirrors: bright cabin lights in slanted bands, so there is always a streak on it. */
-function shine() {
+export function shine() {
   const t = paint(1024, 512, (c, w, h) => {
     const sky = c.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, "#8f8a88"); sky.addColorStop(0.5, "#5d5654"); sky.addColorStop(1, "#2a2422");
     c.fillStyle = sky; c.fillRect(0, 0, w, h);
@@ -212,7 +214,7 @@ function shine() {
 export function buildCard({ name, role, status, email }) {
   const g = new THREE.Group(), { w, d } = CARD;
   const shade = contact(w, d, 0.6); g.add(shade);
-  const metal = mat(0xe2a493, 0.14, { metalness: 1, envMap: shine(), envMapIntensity: 1.5 });
+  const metal = mat(0xe2a493, 0.14, { metalness: 1, envMapIntensity: 1.5 });
   const plate = mesh(slab(w, 0.012, d, 0.045, 0.004), metal); plate.position.y = 0.006; g.add(plate);
   const face = paint(1024, Math.round((1024 * d) / w), (c, cw, h) => {
     const text = (s, x, y, font, ink, align = "left") => { c.font = `${font} ${SANS}`; c.fillStyle = ink; c.textAlign = align; c.fillText(s, x, y); };

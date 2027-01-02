@@ -5,10 +5,30 @@ import { V, SANS, lerp, paint, mat, mesh, slab, extrude, roundRect, oval, loft, 
 export const WIN = { y: 0.55, z: -0.6, w: 1.18, h: 1.66 };
 export const TABLE = -1.7;
 const PITCH = 3.1, WALL = -3.36;
+/** Where each window sits along the cabin, and how far its shade is pulled down. */
+const WINDOWS = [[-3, 0.5], [-2, 0.95], [-1, 0.34], [0, 0.24], [1, 0.6], [2, 0.3]].map(([i, drop]) => ({ z: WIN.z + i * PITCH, drop }));
+
+/** The parts of the screen that show the sky: one box (left, bottom, right, top; 0 to 1) for each window in view. */
+export function viewsOut(camera) {
+  const p = V(), views = [];
+  for (const { z, drop } of WINDOWS) {
+    let l = 1, b = 1, r = 0, t = 0, behind = false;
+    for (const s of [-0.5, 0.5]) for (const y of [-WIN.h / 2, WIN.h / 2 - drop]) {
+      p.set(WALL - 0.31, WIN.y + y, z + s * WIN.w).applyMatrix4(camera.matrixWorldInverse);
+      if (p.z > -0.1) { behind = true; break; }
+      p.applyMatrix4(camera.projectionMatrix); const x = p.x / 2 + 0.5, Y = p.y / 2 + 0.5;
+      l = Math.min(l, x); r = Math.max(r, x); b = Math.min(b, Y); t = Math.max(t, Y);
+    }
+    const box = [Math.max(0, l - 0.004), Math.max(0, b - 0.006), Math.min(1, r + 0.004), Math.min(1, t + 0.006)];
+    if (!behind && box[2] > box[0] && box[3] > box[1]) views.push(box);
+  }
+  return views;
+}
 
 export function buildWing() {
   const g = new THREE.Group();
-  const skin = paint(1024, 512, (c, w, h) => {
+  const skin = paint(2048, 1024, (c, W, H) => {
+    const w = 1024, h = 512; c.scale(W / w, H / h);
     const s = c.createLinearGradient(0, 0, 0, h); s.addColorStop(0, "#f2f3f5"); s.addColorStop(0.1, "#c4c9d0"); s.addColorStop(0.7, "#d3d7dc"); s.addColorStop(1, "#aab0b8");
     c.fillStyle = s; c.fillRect(0, 0, w, h);
     c.strokeStyle = "rgba(20,24,32,.85)"; c.lineWidth = 4;
@@ -18,7 +38,7 @@ export function buildWing() {
     c.fillStyle = "#b32b32"; c.font = "600 15px sans-serif"; c.fillText("NO STEP", w * 0.32, h * 0.76); c.fillText("NO STEP", w * 0.52, h * 0.76);
   });
   skin.flipY = false;
-  const metal = mat(0x4f555d, 0.5, { map: skin, metalness: 0.2, side: THREE.DoubleSide });
+  const metal = mat(0x6a7078, 0.5, { map: skin, metalness: 0.1, envMapIntensity: 0.3, specularIntensity: 0.35, side: THREE.DoubleSide });
   g.add(mesh(foil({ root: 4.3, tip: 1.15, span: 17, sweep: 5.4, rise: 1.15, thick: 0.11, steps: 26 }), metal, false));
   const let_ = mesh(foil({ root: 1.15, tip: 0.5, span: 1.7, sweep: 1, rise: 0, thick: 0.08 }), mat(0xa01820, 0.35, { side: THREE.DoubleSide }), false);
   let_.rotation.z = -1.25; let_.position.set(-17, 1.15, 5.4); g.add(let_);
@@ -35,15 +55,14 @@ function windowWall(g) {
   const inner = mat(0xe2ddd3, 0.55, { bump: "plastic", repeat: 2, depth: 0.25, side: THREE.DoubleSide });
   const rubber = mat(0x2a2b2e, 0.75), dark = mat(0x1a1a1c, 0.9);
   const outer = [WIN.w + 0.62, WIN.h + 0.66];
-  const zs = [-3, -2, -1, 0, 1, 2].map((i) => WIN.z + i * PITCH);
 
   const backing = new THREE.Shape(); roundRect(backing, 24, 12, 0.1);
-  zs.forEach((z) => backing.holes.push(new THREE.Path(oval(WIN.w + 0.02, WIN.h + 0.02).map((p) => p.clone().add(new THREE.Vector2(-z, WIN.y))))));
+  WINDOWS.forEach(({ z }) => backing.holes.push(new THREE.Path(oval(WIN.w + 0.02, WIN.h + 0.02, 72).map((p) => p.clone().add(new THREE.Vector2(-z, WIN.y))))));
   const bg = extrude(backing, 0.06); bg.rotateY(Math.PI / 2);
   const wall = mesh(bg, dark); wall.position.x = WALL - 0.42; g.add(wall);
 
   const panel = roundRect(new THREE.Shape(), PITCH - 0.025, 3.5, 0.05);
-  panel.holes.push(new THREE.Path(oval(...outer)));
+  panel.holes.push(new THREE.Path(oval(...outer, 72)));
   const pg = extrude(panel, 0.09, 0.016, 8, 3); pg.rotateY(Math.PI / 2);
 
   // The deep, soft-edged frame around each window.
@@ -70,13 +89,12 @@ function windowWall(g) {
   });
   const frostMat = new THREE.MeshBasicMaterial({ map: frost, transparent: true, depthWrite: false, opacity: 0.75 });
   const blindMat = mat(0xd9d2c4, 0.6, { side: THREE.DoubleSide, bump: "plastic", repeat: 2, depth: 0.3 });
-  zs.forEach((z, i) => {
+  WINDOWS.forEach(({ z, drop }) => {
     const p = mesh(pg, plastic); p.position.set(WALL - 0.09, WIN.y, z);
     const r = mesh(reveal, inner); r.position.set(WALL, WIN.y, z);
     const s = mesh(seal, rubber); s.castShadow = false; s.position.set(WALL, WIN.y, z);
     const pane = mesh(paneGeo, glass, false); pane.position.set(WALL - 0.31, WIN.y, z); pane.renderOrder = 40;
     const ice = mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), frostMat, false); ice.rotation.y = Math.PI / 2; ice.position.set(WALL - 0.315, WIN.y, z); ice.renderOrder = 41;
-    const drop = [0.5, 0.95, 0.34, 0.24, 0.6, 0.3][i]; // how far each shade is pulled down
     const cloth = mesh(new THREE.BoxGeometry(0.02, drop + 0.2, WIN.w + 0.1), blindMat); cloth.position.set(WALL - 0.355, WIN.y + WIN.h / 2 - drop / 2 + 0.1, z);
     const grip = mesh(slab(0.035, 0.035, WIN.w - 0.08, 0.012, 0.008), blindMat); grip.position.set(WALL - 0.335, WIN.y + WIN.h / 2 - drop, z);
     g.add(p, r, s, pane, ice, cloth, grip);
@@ -126,11 +144,12 @@ function tray(g) {
   for (const x of [-2.28, 2.28]) { const arm = mesh(slab(0.1, 0.16, 2.3, 0.04, 0.02), steel); arm.position.set(x, TABLE - 0.3, -2.55); g.add(arm); }
 }
 
+/** The window side, and the table side, which is out of view until you turn to it. */
 export function buildCabin() {
-  const g = new THREE.Group();
-  windowWall(g);
+  const side = new THREE.Group(), g = new THREE.Group();
+  windowWall(side);
   g.add(seat(0), seat(5.1));
   tray(g);
-  const floor = mesh(new THREE.PlaneGeometry(30, 30), mat(0x2b2d35, 0.95, { bump: "cloth", repeat: 40 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -5; g.add(floor);
-  return g;
+  const floor = mesh(new THREE.PlaneGeometry(30, 30), mat(0x2b2d35, 0.95, { bump: "cloth", repeat: 40 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -5; side.add(floor);
+  return { side, table: g };
 }
